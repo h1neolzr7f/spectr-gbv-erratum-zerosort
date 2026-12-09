@@ -3,7 +3,7 @@
 [![CI](https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/actions/workflows/verify.yml/badge.svg)](https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/actions/workflows/verify.yml)
 [![HF Space](https://img.shields.io/badge/HuggingFace-Interactive%20Lab-yellow.svg)](https://huggingface.co/spaces/master-is-six/verified-ai-systems-lab)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24994595.svg)](https://doi.org/10.5281/zenodo.24994595)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24997019.svg)](https://doi.org/10.5281/zenodo.24997019)
 
 Companion formally verified artifact (`v1.0.2`) refuting Theorem 4.2 of *SpecTr-GBV* (`arXiv:2604.25925v1`, restricted strictly to the printed Algorithm 1 / Eqs. (3)–(4) and stated assumptions) via an executable finite-state probabilistic interpreter in pure Lean 4.36.0 core, together with zero-sort lossless multi-draft verifiers and equal-work CUDA benchmarks.
 

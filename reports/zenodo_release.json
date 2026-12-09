@@ -1,14 +1,14 @@
 {
   "repo": "spectr-gbv-erratum-zerosort",
-  "zenodo_record_id": 24994595,
-  "doi": "10.5281/zenodo.24994595",
-  "doi_url": "https://doi.org/10.5281/zenodo.24994595",
+  "zenodo_record_id": 24997019,
+  "doi": "10.5281/zenodo.24997019",
+  "doi_url": "https://doi.org/10.5281/zenodo.24997019",
   "conceptdoi": "10.5281/zenodo.24993225",
   "conceptdoi_url": "https://doi.org/10.5281/zenodo.24993225",
-  "previous_version_doi": "10.5281/zenodo.24993226",
-  "record_html": "https://zenodo.org/record/24994595",
+  "previous_version_doi": "10.5281/zenodo.24994595",
+  "record_html": "https://zenodo.org/record/24997019",
   "publication_date": "2026-12-09",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "title": "A Machine-Checked Refutation of SpecTr-GBV (arXiv:2604.25925) and Zero-Sort Lossless Multi-Draft Speculative Verifiers",
   "creators": [
     {
@@ -59,11 +59,12 @@
   ],
   "files": [
     "verification_report.json",
-    "l4_verifier_benchmarks.json",
-    "review_harness_report.json",
-    "zerosort_verifier.py",
-    "spectr-gbv-erratum-zerosort-v1.0.1.pdf",
     "SpecDecodeTreeOTInvariant.lean",
-    "prior_art_report.json"
+    "spectr-gbv-erratum-zerosort-v1.0.2.pdf",
+    "prior_art_report.json",
+    "gpu_equal_work_v2.json",
+    "claims_manifest.json",
+    "review_harness_report.json",
+    "zerosort_verifier.py"
   ]
 }
