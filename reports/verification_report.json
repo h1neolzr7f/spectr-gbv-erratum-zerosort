@@ -1,0 +1,144 @@
+{
+  "timestamp_utc": "2026-12-09T03:20:16.643186+00:00",
+  "all_checks_passed": true,
+  "elapsed_total_sec": 4.974,
+  "spectr_gbv_refutation": {
+    "witness_p": [
+      "1/2",
+      "1/2"
+    ],
+    "witness_q": [
+      "9/10",
+      "1/10"
+    ],
+    "h0": "26/27",
+    "h1": "2/15",
+    "p_res0": "1",
+    "output_prob_0": "151/162",
+    "target_prob_0": "9/10",
+    "exact_tv_distortion": "13/405",
+    "tv_distortion_float": 0.032099,
+    "variant_no_H_output_prob_0": "1829/2025",
+    "variant_no_H_exact_tv_distortion": "13/4050",
+    "eq4_zero_div_zero_when_p_eq_q": true,
+    "rational_grid_tested": 380,
+    "rational_grid_distorted": 380,
+    "rational_grid_distortion_rate": 1.0,
+    "max_grid_tv_witness": {
+      "p0": "3/7",
+      "q0": "10/21",
+      "output0": "1231/2100",
+      "tv_exact": "11/100",
+      "tv_float": 0.11
+    }
+  },
+  "large_vocab_zipf_chi2": {
+    "vocab_size": 1000,
+    "samples_per_method": 100000,
+    "chi2_df": 19,
+    "chi2_crit_0p999": 43.82,
+    "seed": 20261209,
+    "oracle_ar": {
+      "tv": 0.02015,
+      "chi2_df19": 25.87
+    },
+    "k_sweep": {
+      "K=2": {
+        "spectr_gbv_tv": 0.13426,
+        "spectr_gbv_chi2_df19": 7961.84,
+        "greedy_ot_tv": 0.01811,
+        "greedy_ot_chi2_df19": 24.82
+      },
+      "K=4": {
+        "spectr_gbv_tv": 0.18925,
+        "spectr_gbv_chi2_df19": 16358.4,
+        "greedy_ot_tv": 0.01788,
+        "greedy_ot_chi2_df19": 8.19
+      },
+      "K=8": {
+        "spectr_gbv_tv": 0.21949,
+        "spectr_gbv_chi2_df19": 22241.45,
+        "greedy_ot_tv": 0.01952,
+        "greedy_ot_chi2_df19": 16.66
+      }
+    }
+  },
+  "repaired_kernels_exact_rational": {
+    "greedy_ot_exact_marginal_regimes": 462,
+    "greedy_ot_dominance_regimes": 462,
+    "greedy_ot_support_collapse_regimes": 88,
+    "traversal_telescoping_regimes": 500,
+    "fr_spec_lossless_rare_recovery_regimes": 500,
+    "max_exact_rational_tv": "0"
+  },
+  "lean_kernel_audit": {
+    "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
+    "lean_exit_code": 0,
+    "lean_stderr": "",
+    "lean_elapsed_sec": 3.152,
+    "proof_sha256": "ef288257796ebb859405f4a16fa4548b90de1eb24238eaa183b2251ef5a0abd7",
+    "axioms_used": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "standard_axioms_only": true,
+    "static_hygiene": {
+      "lines": 344,
+      "bytes": 16736,
+      "public_theorem_count": 12,
+      "definition_count": 6,
+      "forbidden_tokens": []
+    },
+    "public_theorems": [
+      {
+        "name": "min_add_pos_sub",
+        "line": 159
+      },
+      {
+        "name": "greedy_ot_tail_prob_ge",
+        "line": 180
+      },
+      {
+        "name": "greedy_ot_exact_marginal_in_top",
+        "line": 200
+      },
+      {
+        "name": "greedy_ot_exact_marginal_outside_top",
+        "line": 216
+      },
+      {
+        "name": "greedy_ot_acceptance_dominates_single",
+        "line": 229
+      },
+      {
+        "name": "greedy_ot_acceptance_le_one",
+        "line": 243
+      },
+      {
+        "name": "greedy_ot_tail_collapse_repair_dominates",
+        "line": 258
+      },
+      {
+        "name": "traversal_pointwise_conservation",
+        "line": 276
+      },
+      {
+        "name": "traversal_sum_conservation",
+        "line": 281
+      },
+      {
+        "name": "traversal_step_telescoping_identity",
+        "line": 290
+      },
+      {
+        "name": "traversal_accept_prob_bounds",
+        "line": 302
+      },
+      {
+        "name": "spectr_gbv_alg1_target_distortion_counterexample",
+        "line": 323
+      }
+    ]
+  }
+}

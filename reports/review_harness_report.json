@@ -1,0 +1,126 @@
+{
+  "all_passed": true,
+  "claim_evidence": [
+    {
+      "check": "Claim-Evidence: Proof SHA-256 (ef288257796ebb859405f4a16fa4548b90de1eb24238eaa183b2251ef5a0abd7)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Lean lines (344)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Lean bytes (16{,}736)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Public theorem count (12)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Definition count (6)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Output prob 151/162 (151/162)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Exact TV 13/405 (13/405)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: No-H variant 1829/2025 (1829/2025)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Grid 380/380 (380/380)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Max grid TV 11/100 (11/100)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Large-vocab K=2 SpecTr-GBV Chi2 (7{,}961.84)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Large-vocab K=4 SpecTr-GBV Chi2 (16{,}358.40)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Large-vocab K=8 SpecTr-GBV Chi2 (22{,}241.45)",
+      "pass": true
+    },
+    {
+      "check": "Claim-Evidence: Large-vocab K=8 Greedy-OT Chi2 (16.66)",
+      "pass": true
+    },
+    {
+      "check": "Lean declaration & line traceability (12 theorems)",
+      "pass": true,
+      "missing": [],
+      "wrong_lines": []
+    },
+    {
+      "check": "Compiled PDF exists",
+      "pass": true
+    },
+    {
+      "check": "LaTeX zero severe Overfull hbox (>10pt)",
+      "pass": true,
+      "hits": []
+    },
+    {
+      "check": "LaTeX zero Undefined refs/citations",
+      "pass": true,
+      "hits": []
+    }
+  ],
+  "zenodo_readiness": {
+    "score": 100.0,
+    "badge": "READY",
+    "dimensions": {
+      "metadata_40pct": {
+        "score": 100.0,
+        "checks": {
+          ".zenodo.json exists": true,
+          ".zenodo.json valid schema": true,
+          "CITATION.cff exists": true,
+          "LICENSE exists": true,
+          "README.md exists": true
+        }
+      },
+      "structure_25pct": {
+        "score": 100.0,
+        "checks": {
+          "README entry point clear": true,
+          "Ordered scripts/ present": true,
+          "Separated lean/ & paper/ & reports/": true,
+          "No junk files": true,
+          ".gitignore present": true
+        }
+      },
+      "reproducibility_20pct": {
+        "score": 100.0,
+        "checks": {
+          "lean-toolchain pinned": true,
+          "lakefile.toml present": true,
+          "No hardcoded absolute paths": true,
+          "Makefile present": true
+        },
+        "abs_path_files": []
+      },
+      "content_15pct": {
+        "score": 100.0,
+        "checks": {
+          "Repo size < 100MB": true,
+          "Zero secrets/tokens detected": true
+        },
+        "secret_hits": [],
+        "total_bytes": 450081
+      }
+    }
+  }
+}

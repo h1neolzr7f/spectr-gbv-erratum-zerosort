@@ -1,0 +1,141 @@
+{
+  "timestamp_utc": "2026-12-08T17:08:36.278561+00:00",
+  "arxiv_records": {
+    "2502.18779": {
+      "title": "Towards Optimal Multi-draft Speculative Decoding",
+      "authors": [
+        "Zhengmian Hu",
+        "Tong Zheng",
+        "Vignesh Viswanathan",
+        "Ziyi Chen",
+        "Ryan A. Rossi",
+        "Yihan Wu",
+        "Dinesh Manocha",
+        "Heng Huang"
+      ],
+      "published": "2025-02-26T03:22:44Z",
+      "updated": "2026-11-02T23:49:57Z"
+    },
+    "2505.12398": {
+      "title": "Traversal Verification for Speculative Tree Decoding",
+      "authors": [
+        "Yepeng Weng",
+        "Qiao Hu",
+        "Xujie Chen",
+        "Li Liu",
+        "Dianwen Mei",
+        "Huishi Qiu",
+        "Jiang Tian",
+        "Zhongchao Shi"
+      ],
+      "published": "2025-05-18T12:51:55Z",
+      "updated": "2025-11-05T13:59:39Z"
+    },
+    "2604.25925": {
+      "title": "SpecTr-GBV: Multi-Draft Block Verification Accelerating Speculative Decoding",
+      "authors": [
+        "Yijun Lin",
+        "Jinhao Sheng",
+        "Qingyue Cai",
+        "Feng Zhou"
+      ],
+      "published": "2026-04-01T11:52:46Z",
+      "updated": "2026-04-01T11:52:46Z"
+    },
+    "2502.14856": {
+      "title": "FR-Spec: Accelerating Large-Vocabulary Language Models via Frequency-Ranked Speculative Sampling",
+      "authors": [
+        "Weilin Zhao",
+        "Tengyu Pan",
+        "Xu Han",
+        "Yudi Zhang",
+        "Ao Sun",
+        "Yuxiang Huang",
+        "Kaihuo Zhang",
+        "Weilun Zhao",
+        "Yuxuan Li",
+        "Jianyong Wang",
+        "Zhiyuan Liu",
+        "Maosong Sun"
+      ],
+      "published": "2025-02-20T18:58:10Z",
+      "updated": "2025-03-11T08:54:55Z"
+    }
+  },
+  "arxiv_prior_art_queries": {
+    "SpecTr-GBV": [
+      {
+        "id": "http://arxiv.org/abs/2604.25925v1",
+        "title": "SpecTr-GBV: Multi-Draft Block Verification Accelerating Speculative Decoding",
+        "published": "2026-04-01T11:52:46Z"
+      }
+    ],
+    "2604.25925": [],
+    "speculative decoding Lean 4": []
+  },
+  "zenodo_prior_art": {
+    "SpecTr-GBV": [
+      {
+        "id": 12668066,
+        "title": "Frecuencia y percepción de violencia de género en primer nivel de atención",
+        "doi": "10.5281/zenodo.12668066"
+      },
+      {
+        "id": 3838610,
+        "title": "gbv/kos-registry 20200521.1941",
+        "doi": "10.5281/zenodo.3838610"
+      },
+      {
+        "id": 8176909,
+        "title": "Questionnaire GBV - Cut All Ties Project",
+        "doi": "10.5281/zenodo.8176909"
+      },
+      {
+        "id": 22746071,
+        "title": "Design, Development and Evaluation of a Student-Centred Digital Innovation for Gender-Based Violence Prevention, Reporting and Support in Higher Education: A Mixed-Methods Study Protocol",
+        "doi": "10.5281/zenodo.22746071"
+      },
+      {
+        "id": 5319680,
+        "title": "FIGURE 4 in SiGe-Space-Synthesizer-Entwicklung eines SiGe-Synthesizerdemonstrators : SISSI ; Schlussbericht",
+        "doi": "10.5281/zenodo.5319680"
+      }
+    ],
+    "2604.25925": [],
+    "speculative decoding Lean": [
+      {
+        "id": 19366094,
+        "title": "Simulator Code for Speculative Decoding: Performance or Illusion?",
+        "doi": "10.5281/zenodo.19366094"
+      },
+      {
+        "id": 22993431,
+        "title": "Advancing Large Language Model Inference: A Comprehensive Review and Extension of DFlash's Block Diffusion Approach to Speculative Decoding",
+        "doi": "10.5281/zenodo.22993431"
+      },
+      {
+        "id": 20675919,
+        "title": "BranchKV: Branch-Aware Copy-on-Write Memory Management for Speculative LLM Inference",
+        "doi": "10.5281/zenodo.20675919"
+      },
+      {
+        "id": 22134588,
+        "title": "waheed042/unaudited-serving-stack: v1.0.0",
+        "doi": "10.5281/zenodo.22134588"
+      },
+      {
+        "id": 23147447,
+        "title": "The Work a Verifier Needs: Certified Int8 Output Heads That Match a Production Kernel's Rounding",
+        "doi": "10.5281/zenodo.23147447"
+      }
+    ]
+  },
+  "openalex_prior_art": {
+    "SpecTr-GBV": {
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    "Gumbel-Based Verification speculative": {
+      "error": "HTTP Error 429: Too Many Requests"
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "title": "A Machine-Checked Refutation of SpecTr-GBV (arXiv:2604.25925) and Zero-Sort Lossless Multi-Draft Speculative Verifiers",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-09",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "litangking",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0004-8721-354X"
+    },
+    {
+      "name": "bian, yv",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0002-6149-1264"
+    },
+    {
+      "name": "bei, hanhai",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0002-3372-995X"
+    },
+    {
+      "name": "freeman",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0004-0913-7297"
+    },
+    {
+      "name": "12gg",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0001-2046-7703"
+    },
+    {
+      "name": "SANG, YAN",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0001-8935-8572"
+    },
+    {
+      "name": "JKLORI",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0003-8860-3972"
+    },
+    {
+      "name": "zorda",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0003-7762-847X"
+    },
+    {
+      "name": "Jasm1ne",
+      "affiliation": "理塘学术俱乐部",
+      "orcid": "0009-0002-4589-3749"
+    }
+  ],
+  "description": "<p>We present a machine-checked Lean 4.36.0 refutation of the distribution-preservation claim (Theorem 4.2) of SpecTr-GBV (Lin et al., arXiv:2604.25925v1), together with a formally verified zero-sort family of lossless multi-draft and tree speculative decoding verifiers.</p><p>On V=2, K=2, L=1 with draft p=[1/2, 1/2] and target q=[9/10, 1/10], literal execution of SpecTr-GBV Algorithm 1 yields output probability 755/810 = 151/162 != 9/10 for token 0 (exact total-variation distortion 13/405), traced to an order-dependent early-break shadowing fallacy in Appendix A. Across a 20x20 rational grid (380 distinct pairs), 380/380 pairs are distorted (max TV = 11/100), and Eq. (4) produces a 0/0 singularity whenever p = q. On a realistic Zipfian vocabulary (V=1,000, N=100,000), Algorithm 1's distortion grows monotonically with draft count K in {2,4,8} (TV = 0.1343 to 0.2195; Pearson Chi2(19) = 7,961.84 to 22,241.45), whereas Repaired Greedy-OT stays indistinguishable from exact autoregressive sampling (Chi2(19) <= 24.82).</p><p>As a drop-in lossless replacement, we formalize 11 constructive theorems in pure Lean 4.36.0 core (zero Mathlib, zero sorry, standard axioms only) covering Repaired Greedy-OT (arXiv:2502.18779v2 + tail-collapse repair), Repaired Traversal-WOR telescoping (arXiv:2505.12398), and FR-Spec shortlist recovery (arXiv:2502.14856), and validate batched Zero-Sync CUDA execution, 28-layer KV-cache parity, and 4.29x 32K FR-Spec LM-head speedup on NVIDIA L4 24GB (Qwen2.5-0.5B-Instruct drafting Qwen2.5-7B-Instruct, 19.14x B=8 verifier speedup and up to 2.33x end-to-end tok/s).</p>",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "keywords": [
+    "speculative decoding",
+    "SpecTr-GBV",
+    "formal verification",
+    "Lean 4",
+    "optimal transport",
+    "erratum",
+    "large language models"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://arxiv.org/abs/2604.25925",
+      "relation": "references",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://arxiv.org/abs/2502.18779",
+      "relation": "references",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://arxiv.org/abs/2505.12398",
+      "relation": "references",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Lean 4.36.0 pure-core proof (zero Mathlib, zero sorry, zero native_decide). Proof SHA-256: ef288257796ebb859405f4a16fa4548b90de1eb24238eaa183b2251ef5a0abd7."
+}

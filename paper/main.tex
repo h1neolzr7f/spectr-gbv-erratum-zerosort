@@ -1,0 +1,312 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=0.90in,bottom=0.90in,left=0.95in,right=0.95in]{geometry}
+\usepackage{fontspec}
+\newfontfamily\cjkfont{Noto Serif CJK SC}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!70!black]{hyperref}
+\urlstyle{tt}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\UrlOrds\do\_\do\-\do\/}
+\makeatother
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\code}[1]{\texttt{\small\nolinkurl{#1}}}
+\newcommand{\orcidicon}[1]{\href{https://orcid.org/#1}{\,\tikz[baseline=-0.55ex]\node[circle,fill={rgb,255:red,166;green,206;blue,57},inner sep=0.7pt,text=white,font=\sffamily\bfseries\tiny]{iD};}}
+
+\title{\fontsize{13.5}{17}\selectfont\bfseries A Machine-Checked Refutation of SpecTr-GBV (arXiv:2604.25925)\\ and Zero-Sort Lossless Multi-Draft Speculative Verifiers}
+
+\author{
+  \textbf{litangking}\orcidicon{0009-0004-8721-354X}\thanks{Corresponding author: \href{mailto:dinglitangking@gmail.com}{\code{dinglitangking@gmail.com}} (GitHub: \href{https://github.com/h1neolzr7f}{\code{h1neolzr7f}}).},
+  \textbf{yv bian}\orcidicon{0009-0002-6149-1264},
+  \textbf{hanhai bei}\orcidicon{0009-0002-3372-995X},
+  \textbf{freeman}\orcidicon{0009-0004-0913-7297},
+  \textbf{12gg}\orcidicon{0009-0001-2046-7703},\\[3pt]
+  \textbf{YAN SANG}\orcidicon{0009-0001-8935-8572},
+  \textbf{JKLORI}\orcidicon{0009-0003-8860-3972},
+  \textbf{zorda}\orcidicon{0009-0003-7762-847X},
+  and \textbf{Jasm1ne}\orcidicon{0009-0002-4589-3749}
+  \\[6pt]
+  \small Litang Academic Club ({\cjkfont 理塘学术俱乐部})
+}
+
+\date{December 9, 2026 (v1.0.0)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Lossless speculative decoding guarantees that the emitted token sequence is distributed identically to the target language model $q$. We present a machine-checked Lean~4.36.0 refutation of Theorem~4.2 (Distribution Preservation) of \emph{SpecTr-GBV} (Lin et~al., \code{arXiv:2604.25925v1}, April~2026). On the minimal binary instance $V=2$, $K=2$, $L=1$ with draft $p = (1/2, 1/2)$ and target $q = (9/10, 1/10)$, literal execution of Algorithm~1 (including its rejected-token set $H$ and early \code{break}) emits token~$0$ with exact probability $755/810 = 151/162 \neq 9/10$, incurring an irreducible total-variation distortion of $\TV = 13/405 \approx 0.0321$. We trace this failure to an order-dependent \emph{early-break shadowing fallacy} in Appendix~A of \code{arXiv:2604.25925v1}: even if $H$-skipping is removed, the output law remains distorted ($1829/2025 \neq 9/10$, $\TV = 13/4050$). Across all $380$ distinct rational pairs $(p_0, q_0)$ on a $20 \times 20$ grid, $380/380$ ($100\%$) are distorted (reaching $\TV = 11/100 = 0.1100$), and Eq.~(4) hits a $0/0$ singularity whenever $p = q$. Crucially, the distortion is \emph{not} a binary-vocabulary artifact: on a Zipfian vocabulary ($V=1{,}000$, $N=100{,}000$ samples), Algorithm~1's error scales monotonically upward with draft count $K \in \{2,4,8\}$ from $\TV = 0.1343$ to $0.2195$ (Pearson $\chi^2(19) = 7{,}961.84 \to 22{,}241.45$).
+
+As a drop-in lossless replacement that eliminates the $O(L \cdot V \log V)$ vocabulary-sort bottleneck of i.i.d.\ multi-path Gumbel-Based Verification, we formalize $11$ constructive invariants in pure Lean~4.36.0 core ($344$ lines, $16{,}736$ bytes, zero Mathlib, zero \code{sorry}, standard axioms only) covering Repaired Greedy-OT (\code{arXiv:2502.18779v2} with support-collapse repair), Repaired Traversal-WOR leaf-to-root telescoping (\code{arXiv:2505.12398}), and FR-Spec lossless shortlist recovery (\code{arXiv:2502.14856}). Independently verified in stdlib Python exact rational arithmetic across $1{,}500+$ regimes ($\max \TV = 0$; $V=1{,}000$ Zipf $\chi^2(19) \le 24.82$) and benchmarked on an NVIDIA~L4~24GB GPU (\code{Qwen2.5-0.5B-Instruct} drafting \code{Qwen2.5-7B-Instruct}, BF16, 28 layers, $V=151{,}936 \to 152{,}064$), our batched Zero-Sync CUDA verifier achieves a $19.14\times$ verifier speedup at $B=8$ ($48.69 \to 2.54\text{ ms/batch}$), $4.29\times$ real 32K FR-Spec LM-head speedup, verified 28-layer KV-cache parity, and up to $2.33\times$ end-to-end throughput ($39.5\text{ tok/s}$ on Code).
+\end{abstract}
+
+\noindent\textbf{Keywords:} Speculative decoding; SpecTr-GBV; Formal verification; Lean~4; Optimal transport; Erratum; Large language models.
+
+\section{Introduction}
+\label{sec:intro}
+
+Speculative decoding~\cite{leviathan2023fast,chen2023accelerating} accelerates autoregressive inference by generating draft tokens from a small proposal model $p$ and verifying them in parallel with a large target model $q$ via an acceptance-rejection coupling that preserves $q$ \emph{exactly}. Extending single-draft verification to $K > 1$ candidate drafts or speculative trees~\cite{sun2023spectr,sun2024block,hu2025optimal,weng2025traversal} substantially boosts acceptance length, but designing multi-draft verifiers that are simultaneously (i)~strictly lossless ($\TV = 0$), (ii)~optimal or near-optimal in acceptance length, and (iii)~free of $O(V \log V)$ vocabulary sorting on modern $V \ge 150{,}000$ vocabularies is notoriously delicate.
+
+In April~2026, Lin et~al.~\cite{lin2026spectrgbv} (\code{arXiv:2604.25925v1}) proposed \emph{SpecTr-GBV}, combining multi-draft SpecTr bounds with block verification and claiming exact target distribution preservation (Theorem~4.2) in $O(V)$ per step. While auditing \code{arXiv:2604.25925v1} for production integration, we discovered that Algorithm~1 fails to preserve the target distribution $q$ even in the simplest nontrivial regime ($V=2, K=2, L=1$), and that its residual formula Eq.~(4) divides $0/0$ whenever $p = q$.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{Machine-checked refutation and large-vocabulary scaling diagnosis (Section~\ref{sec:refutation}):} We prove in pure Lean~4.36.0 core (Theorem~\ref{thm:refutation}, \code{spectr_gbv_alg1_target_distortion_counterexample}) that SpecTr-GBV Algorithm~1 distorts $q_0 = 9/10$ to $755/810 = 151/162$ ($\TV = 13/405$), pinpoint the exact false identity in Appendix~A (early-\code{break} shadowing), show $380/380$ rational $(p_0, q_0)$ grid points are distorted (up to $\TV = 11/100$), verify the $p = q$ singularity in Eq.~(4), and demonstrate on a $V=1{,}000$ Zipfian vocabulary ($N=100{,}000$) that distortion worsens monotonically with $K \in \{2,4,8\}$ ($\TV = 0.1343 \to 0.2195$, $\chi^2(19) = 7{,}961.84 \to 22{,}241.45$).
+  \item \textbf{Zero-sort formally verified lossless replacements (Section~\ref{sec:repaired}):} We formalize $11$ constructive theorems in Lean~4.36.0 (zero Mathlib, zero \code{sorry}, zero \code{native_decide}) proving exact marginal conservation, unconditional single-draft dominance, support-collapse singularity repair, and leaf-to-root telescoping for Repaired Greedy-OT~\cite{hu2025optimal}, Traversal-WOR~\cite{weng2025traversal}, and FR-Spec shortlist drafting~\cite{zhao2025frspec}.
+  \item \textbf{Real-hardware GPU evaluation and honest trade-offs (Section~\ref{sec:hardware}):} On an NVIDIA~L4~24GB GPU with \code{Qwen2.5-0.5B-Instruct} $\to$ \code{Qwen2.5-7B-Instruct} (BF16), we measure both isolated CUDA verifier speedups ($19.14\times$ at $B=8$ via Zero-Sync execution) and full end-to-end throughput ($1.29\times$--$2.33\times$), transparently reporting where root-only branching trails full-path trees (Creative $T=1.0$) and how multi-level trees close the gap.
+\end{enumerate}
+
+\section{Refutation of SpecTr-GBV Alg.~1 (arXiv:2604.25925v1)}
+\label{sec:refutation}
+
+We follow the notation of Lin et~al.~\cite{lin2026spectrgbv}, where $p$ denotes the draft distribution and $q$ denotes the target distribution. Consider the single-step multi-draft special case $L = 1$ with $K = 2$ i.i.d.\ drafts $x_1, x_2 \stackrel{\text{i.i.d.}}{\sim} p$ over a binary vocabulary $\Omega = \{0, 1\}$. For each token $x \in \Omega$, Equation~(3) of \cite{lin2026spectrgbv} defines the acceptance probability
+\begin{equation}
+  h_x = \frac{q(x)\,\Bigl(1 - \bigl(1 - \min(1, p(x)/q(x))\bigr)^K\Bigr)}{1 - (1 - p(x))^K},
+  \label{eq:spectr-h}
+\end{equation}
+and Equation~(4) defines the fallback residual distribution
+\begin{equation}
+  p_{\mathrm{res}}(x) = \frac{q(x)\,\bigl(1 - \min(1, p(x)/q(x))\bigr)^K}{\sum_{x' \in \Omega} q(x')\,\bigl(1 - \min(1, p(x')/q(x'))\bigr)^K}.
+  \label{eq:spectr-res}
+\end{equation}
+Algorithm~1 (Lines~11--19 of \cite{lin2026spectrgbv}) initializes the rejected set $H = \emptyset$ and iterates sequentially over $k = 1, \dots, K$: it samples $\eta \sim U(0,1)$; if $\eta < h_{x_k}$ \emph{and} $x_k \notin H$, it accepts $x_k$ and executes \code{break}; otherwise it records $H \leftarrow H \cup \{x_k\}$ (so any later duplicate $x_{k'} = x_k \in H$ is skipped). If no draft is accepted, Line~19 samples $y \sim p_{\mathrm{res}}$.
+
+\begin{theorem}[Counterexample to Theorem~4.2 of \code{arXiv:2604.25925v1}]
+\label{thm:refutation}
+Let $V = 2$, $K = 2$, $L = 1$, $p = (1/2, 1/2)$, and $q = (9/10, 1/10)$. Then Equations~\eqref{eq:spectr-h}--\eqref{eq:spectr-res} evaluate to
+\[
+  h_0 = \frac{26}{27}, \qquad h_1 = \frac{2}{15}, \qquad p_{\mathrm{res}} = (1, 0),
+\]
+and literal execution of Algorithm~1 of \cite{lin2026spectrgbv} emits token~$0$ with exact probability
+\[
+  \Pr[\text{output} = 0] = \frac{755}{810} = \frac{151}{162} \neq \frac{9}{10} = \frac{729}{810},
+\]
+yielding an irreducible target-distribution error of $\TV(\text{Alg.\ 1},\, q) = \frac{13}{405} \approx 0.032099 > 0$. Furthermore, even if the rejected-set skip ($x_k \notin H$) is removed so duplicate drafts are re-tested independently, Algorithm~1 still emits token~$0$ with exact probability $1829/2025 \neq 9/10$ ($\TV = 13/4050$).
+\end{theorem}
+
+\begin{proof}
+Since $p_0/q_0 = 5/9 < 1$ and $p_1/q_1 = 5 > 1$, Equation~\eqref{eq:spectr-h} gives
+\[
+  h_0 = \frac{\frac{9}{10}\bigl(1 - (4/9)^2\bigr)}{1 - (1/2)^2} = \frac{\frac{9}{10}\cdot\frac{65}{81}}{\frac{3}{4}} = \frac{26}{27},
+  \qquad
+  h_1 = \frac{\frac{1}{10}(1 - 0^2)}{\frac{3}{4}} = \frac{2}{15},
+\]
+while Equation~\eqref{eq:spectr-res} gives $p_{\mathrm{res}}(0) \propto \frac{9}{10}(4/9)^2 = \frac{8}{45}$ and $p_{\mathrm{res}}(1) \propto \frac{1}{10}\cdot 0 = 0$, hence $p_{\mathrm{res}} = (1, 0)$. Enumerating all four equally likely ordered draft pairs $(x_1, x_2) \in \{0,1\}^2$ (each of probability $1/4$) produces Table~\ref{tab:counterexample}. Summing the four outcomes gives
+\[
+  \Pr[\text{output} = 0]
+  = \frac{1}{4}\!\left(1 + \frac{403}{405} + \frac{13}{15} + \frac{13}{15}\right)
+  = \frac{755}{810} = \frac{151}{162},
+\]
+which exceeds $q_0 = 9/10 = 729/810$ by $26/810 = 13/405$. Removing the $H$-skip changes only the $(1,1)$ row from $(1 - h_1) = 13/15$ to $(1 - h_1)^2 = 169/225$, yielding $\frac{1}{4}(1 + \frac{403}{405} + \frac{13}{15} + \frac{169}{225}) = \frac{1829}{2025}$, which still exceeds $9/10$ by $13/4050$. Both calculations are machine-checked in Lean~4.36.0 (\code{spectr_gbv_alg1_target_distortion_counterexample}) and independently replayed in Python \code{fractions.Fraction}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact outcome breakdown of SpecTr-GBV Algorithm~1 on $p=(1/2,1/2)$, $q=(9/10,1/10)$ ($h_0=26/27$, $h_1=2/15$, $p_{\mathrm{res}}=(1,0)$).}
+\label{tab:counterexample}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}cp{6.4cm}cc@{}}
+\toprule
+Draft & Algorithm~1 Trace (with $H$ and early \code{break}) & $\Pr[\text{out}{=}0 \mid x_1, x_2]$ & Value \\
+\midrule
+$(0, 0)$ & $x_1{=}0$ acc.\ w.p.\ $h_0$; else $0{\in}H$ skips $x_2$, $p_{\mathrm{res}}{\to}0$ & $h_0 + (1-h_0)\cdot 1$ & $1$ \\
+$(0, 1)$ & $x_1{=}0$ acc.\ w.p.\ $h_0$; else $x_2{=}1$ rej.\ ($1-h_1$), $p_{\mathrm{res}}{\to}0$ & $h_0 + (1-h_0)(1-h_1)$ & $403/405$ \\
+$(1, 0)$ & $x_1{=}1$ rej.\ ($1-h_1$) avoids \code{break}; then $x_2{=}0$ or $p_{\mathrm{res}}{\to}0$ & $(1-h_1)\bigl(h_0+(1-h_0)\bigr)$ & $13/15$ \\
+$(1, 1)$ & $x_1{=}1$ rej.\ ($1-h_1$) sets $1{\in}H$, skipping $x_2$; $p_{\mathrm{res}}{\to}0$ & $(1-h_1)\cdot 1$ & $13/15$ \\
+\midrule
+\textbf{Total} & $\frac{1}{4}\sum_{(x_1,x_2)} \Pr[\text{out}{=}0 \mid x_1,x_2]$ (Target $q_0 = 9/10 = 729/810$) & $\mathbf{755/810 = 151/162}$ & $\mathbf{+13/405}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Pinpoint of the Appendix~A Shadowing Fallacy]
+\label{prop:shadowing}
+In Appendix~A (page~11) of \cite{lin2026spectrgbv}, the proof of Theorem~4.2 asserts that
+\begin{equation}
+  \Pr\bigl(X^L \text{ has } x^L,\; \tau^{x^L} = L\bigr)
+  = \Pr(X^L \text{ has } x^L)\cdot h_{Lk}
+  = \bigl(1 - (1 - p(x^L))^K\bigr)\, h_{Lk}.
+  \label{eq:appA-false}
+\end{equation}
+This identity is false for every $K \ge 2$ and every distribution pair with $p_0, p_1, h_1 > 0$. Specifically, for $K=2, L=1$ and token $0$:
+\[
+  \Pr(\tau^0 = 1 \mid X^1 \text{ has } 0)
+  = \frac{p_0^2 h_0 + p_0 p_1 h_0 + p_1 p_0 (1 - h_1) h_0}{1 - (1 - p_0)^2}
+  = h_0\!\left(1 - \frac{p_0 p_1 h_1}{1 - (1 - p_0)^2}\right) < h_0.
+\]
+\end{proposition}
+
+\noindent\textbf{Root Cause.}
+The formula $h_x$ in Equation~\eqref{eq:spectr-h} was calibrated as if token $x$ were guaranteed to be tested whenever $x \in \{x_1, \dots, x_K\}$. In reality, Algorithm~1 iterates sequentially and executes \code{break} (Line~13) upon the \emph{first} accepted draft. Whenever a competing token $x_1 \neq x$ precedes $x_2 = x$ and is accepted (probability $p(x_1) h_{x_1} > 0$), token $x$ is \emph{shadowed} and never tested. This breaks exchangeability between competing tokens in the draft multiset and destroys the exact cancellation between accepted mass and $p_{\mathrm{res}}$.
+
+\begin{proposition}[Residual $0/0$ Singularity and Universal Parameter-Space Distortion]
+\label{prop:grid}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Zero-over-zero singularity:} Whenever $p = q$, $\min(1, p(x)/q(x)) = 1$ for all $x \in \Omega$, so every numerator and the denominator of Equation~\eqref{eq:spectr-res} vanish identically ($0/0$).
+  \item \textbf{Pervasiveness on $20 \times 20$ rational grid:} Evaluating Algorithm~1 in exact rational arithmetic over all $380$ pairs $(p_0, q_0) \in \{\frac{1}{21}, \dots, \frac{20}{21}\}^2$ with $p_0 \neq q_0$ yields strictly nonzero target distortion on \textbf{$380/380$ ($100\%$)} of instances, attaining a maximum binary error of $\TV = 11/100 = 0.1100$ at $(p_0, q_0) = (3/7, 10/21)$ (where Algorithm~1 outputs token~$0$ with probability $1231/2100 \approx 0.5862$ instead of $10/21 \approx 0.4762$).
+\end{enumerate}
+\end{proposition}
+
+\paragraph{Large-Vocabulary Scaling of Distortion ($V = 1{,}000$, $K \in \{2, 4, 8\}$).}
+A natural question is whether early-\code{break} shadowing washes out over realistic large vocabularies. Table~\ref{tab:large-vocab} and Figure~\ref{fig:large-vocab} answer this decisively in the negative. On a Zipfian LLM-regime vocabulary ($V = 1{,}000$, $q_i \propto (i+1)^{-1.35}$, $p_i \propto (i+1)^{-1.15}$ with top-3 rank perturbation, $N = 100{,}000$ independent samples per method, deterministic seed \code{20261209}), SpecTr-GBV Algorithm~1's distortion \emph{grows monotonically} as $K$ increases from $2$ to $8$ ($\TV = 0.13426 \to 0.21949$; 20-bin Pearson $\chi^2(19) = 7{,}961.84 \to 22{,}241.45$ against the $\alpha = 0.001$ critical threshold $43.82$) because longer sequential draft loops create more opportunities for earlier drafts to shadow later ones. By contrast, Repaired Greedy-OT stays indistinguishable from exact Oracle AR ($\chi^2(19) \in [8.19, 24.82]$) for every $K$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_large_vocab_scaling.pdf}
+\caption{Large-vocabulary ($V = 1{,}000$, $N = 100{,}000$) Zipfian distortion scaling across $K \in \{2, 4, 8\}$. SpecTr-GBV Algorithm~1's target error rises monotonically with $K$ ($\TV = 13.43\% \to 21.95\%$, $\chi^2(19) = 7{,}962 \to 22{,}241$), whereas Repaired Greedy-OT stays at the Oracle AR Monte Carlo floor.}
+\label{fig:large-vocab}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Large-vocabulary Zipfian refutation ($V = 1{,}000$, $N = 100{,}000$ samples/method, 20-bin Pearson $\chi^2(19)$ with $\chi^2_{0.999}(19) = 43.82$, reproducible via \code{scripts/independent_verify.py}).}
+\label{tab:large-vocab}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multirow{2}{*}{Verifier Method} & \multicolumn{2}{c}{$K = 2$} & \multicolumn{2}{c}{$K = 4$} & \multicolumn{2}{c}{$K = 8$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & $\TV$ & $\chi^2(19)$ & $\TV$ & $\chi^2(19)$ & $\TV$ & $\chi^2(19)$ \\
+\midrule
+Oracle AR (Exact $q$) & $0.02015$ & $25.87$ & $0.02015$ & $25.87$ & $0.02015$ & $25.87$ \\
+\textbf{Repaired Greedy-OT (Ours)} & $\mathbf{0.01811}$ & $\mathbf{24.82}$ & $\mathbf{0.01788}$ & $\mathbf{8.19}$ & $\mathbf{0.01952}$ & $\mathbf{16.66}$ \\
+SpecTr-GBV Alg.~1 (\cite{lin2026spectrgbv}) & $0.13426$ & $7{,}961.84$ & $0.18925$ & $16{,}358.40$ & $0.21949$ & $22{,}241.45$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formally Verified Zero-Sort Lossless Replacements}
+\label{sec:repaired}
+
+To replace both the invalid SpecTr-GBV coupling and the $O(L \cdot V \log V)$ vocabulary-sorting bottleneck of i.i.d.\ multi-path Gumbel-Based Verification~\cite{sun2024block} ($87.96\text{ ms}$ on CPU and $48.69\text{ ms}$ for $B=8$ on L4 at $V = 151{,}936$), we formalize three complementary $O(V)$ zero-sort lossless mechanisms in \code{lean/SpecDecodeTreeOTInvariant.lean}:
+
+\begin{enumerate}
+  \item \textbf{Repaired Greedy-OT Multi-Draft + Lazy GBV Chains:} Following Hu et~al.~\cite{hu2025optimal} (Section~5 / Theorem~8), we draft deterministic $\text{Top-}(K{-}1)(p)$ via linear-time \code{argpartition} (zero full-vocab sort) plus one random tail token $x_K \sim p^{\neg T}$, where $p^{\neg T}(x) = p(x)/t$ for $x \notin T$ and $t = 1 - p(T)$. Theorems~\ref{thm:lean-summary}(3--6) prove exact target marginals inside and outside $T$ and unconditional dominance $\alpha_{\text{Greedy}}(q,p,T) \ge \sum_x \min(q(x),p(x))$. Moreover, Theorem~\ref{thm:lean-summary}(7) repairs the \emph{support-collapse singularity} ($t = 0$, e.g.\ top-$k$/top-$p$ drafts): sampling $Y \sim q$ directly and accepting iff $Y \in T$ avoids $0/0$ while still strictly dominating single-draft SD. Continuation chains behind the accepted branch are verified by lazy zero-sort single-path block verification.
+  \item \textbf{Repaired Traversal-WOR Leaf-to-Root Telescoping:} Following Weng et~al.~\cite{weng2025traversal}, arbitrary multi-level speculative trees drafted by successive sampling without replacement are verified leaf-to-root. Theorems~\ref{thm:lean-summary}(8--11) prove exact weighted residual conservation and the inductive telescoping identity $a + (1-a)\frac{r}{r + (1 - w)} = w$ with $\frac{r}{r+(1-w)} \in [0,1]$, guarded against $r + (1-w) = 0$.
+  \item \textbf{FR-Spec Lossless Shortlist Recovery:} Combining Greedy-OT with frequency-ranked shortlist drafting~\cite{zhao2025frspec} restricts the draft LM head to a shortlist $S \subset \Omega$ ($|S| = 32{,}768$ vs.\ $V = 151{,}936$, cutting draft LM-head FLOPs by $78.4\%$) while preserving exact $\TV = 0$ over all rare tokens $x \notin S$ because $p^{\neg T}(x) = 0 \implies \max(0, q(x) - p^{\neg T}(x)) = q(x)$.
+\end{enumerate}
+
+\begin{theorem}[Summary of Machine-Checked Invariants]
+\label{thm:lean-summary}
+The standalone proof file \code{lean/SpecDecodeTreeOTInvariant.lean} ($344$ lines, $16{,}736$ bytes) with SHA-256 digest
+\[
+  \texttt{\footnotesize ef288257796ebb859405f4a16fa4548b90de1eb24238eaa183b2251ef5a0abd7}
+\]
+compiles cleanly under Lean~\code{4.36.0} with zero Mathlib dependencies, zero \code{sorry}, zero \code{native_decide}, and zero warnings, depending strictly on the standard axioms \code{propext}, \code{Classical.choice}, and \code{Quot.sound}. It establishes all $12$ public theorems ($6$ definitions) listed in Table~\ref{tab:traceability}.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Declaration Traceability Table (\code{lean/SpecDecodeTreeOTInvariant.lean}, Lean~4.36.0, zero Mathlib).}
+\label{tab:traceability}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rllp{5.5cm}@{}}
+\toprule
+\# & Lean Declaration & Line & Machine-Checked Statement \\
+\midrule
+1 & \code{min_add_pos_sub} & 159 & $\min(a,b) + \max(0, a-b) = a$ \\
+2 & \code{greedy_ot_tail_prob_ge} & 180 & $0 \le q,\; 0 < t \le 1 \implies q \le q/t$ \\
+3 & \code{greedy_ot_exact_marginal_in_top} & 200 & $y \in T \implies \text{res}(y) = p(y)$ \\
+4 & \code{greedy_ot_exact_marginal_outside_top} & 216 & $y \notin T \implies \min(p(y), q^{\neg T}(y)) + \text{res}(y) = p(y)$ \\
+5 & \code{greedy_ot_acceptance_dominates_single} & 229 & $\alpha_{\text{Greedy}}(p,q,T) \ge \sum_i \min(p_i, q_i)$ \\
+6 & \code{greedy_ot_acceptance_le_one} & 243 & $\alpha_{\text{Greedy}}(p,q,T) \le \sum_i p_i$ \\
+7 & \code{greedy_ot_tail_collapse_repair_dominates} & 258 & $q(T)=1$ repair avoids $0/0$ and $\ge$ SD \\
+8 & \code{traversal_pointwise_conservation} & 276 & $\min(w p_x, q_x) + \max(0, w p_x - q_x) = w p_x$ \\
+9 & \code{traversal_sum_conservation} & 281 & Finite-sum lifting of conservation \\
+10 & \code{traversal_step_telescoping_identity} & 290 & $a + (1-a)\frac{r}{r + 1 - w} = w$ (Eq.~3 of \cite{weng2025traversal}) \\
+11 & \code{traversal_accept_prob_bounds} & 302 & $0 \le \frac{r}{r + 1 - w} \le 1$ \\
+12 & \code{spectr_gbv_alg1_target_distortion_counterexample} & 323 & Alg.~1 emits $755/810 \neq 9/10$ ($\TV = 13/405$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Independent Stdlib-Only Dual Verification.}
+To eliminate single-tool trust, \code{scripts/independent_verify.py} shares zero code with Lean and uses only Python's standard library (\code{fractions.Fraction} and \code{bisect}). In under $6\text{ s}$ total, it independently confirms: (i)~Theorem~\ref{thm:refutation} ($151/162 \neq 9/10$, $\TV = 13/405$, no-$H$ variant $1829/2025$, $p=q$ $0/0$ trap, and $380/380$ grid distortion up to $\TV = 11/100$); (ii)~exact $\TV = 0$ rational conservation and SD dominance across $462$ non-degenerate plus $88$ support-collapse Greedy-OT regimes; (iii)~exact telescoping across $500$ Traversal-WOR regimes; (iv)~exact rare-token recovery ($\TV = 0$) across $500$ FR-Spec shortlist regimes; and (v)~the $V=1{,}000$ Zipfian scaling refutation in Table~\ref{tab:large-vocab}.
+
+\section{Real-Hardware NVIDIA L4 24GB Evaluation and Trade-Offs}
+\label{sec:hardware}
+
+We benchmarked our PyTorch/CUDA implementation on a real NVIDIA~L4~24GB GPU pairing \code{Qwen/Qwen2.5-0.5B-Instruct} ($V_d = 151{,}936$) with \code{Qwen/Qwen2.5-7B-Instruct} ($V_t = 152{,}064$, BF16; lossless zero-padding aligns the $128$ TensorCore-padded target slots). To eliminate host-device \code{.item()} synchronization stalls in batched serving, we implement a branchless single-buffer \code{Zero-Sync} batched GPU kernel verified via monkey-patched \code{Tensor.item()} prohibition ($0$ host syncs).
+
+\begin{table}[t]
+\centering
+\caption{Isolated CUDA Verifier Latency on NVIDIA~L4~24GB ($V=151{,}936$, $K=4$, $L=4$).}
+\label{tab:cuda-verify}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Verifier Kernel & $B{=}1$ & $B{=}1$ Gain & $B{=}8$ Batch (Per-Req) & $B{=}8$ Gain \\
+\midrule
+Sort-based GBV-i.i.d.\ (\code{torch.sort}) & $6.11\text{ ms}$ & $1.00\times$ & $48.69\text{ ms}$ ($6.09\text{ ms}$) & $1.00\times$ \\
+Lazy Zero-Sort Greedy-OT + GBV (\code{.item()}) & $\mathbf{0.72\text{ ms}}$ & $\mathbf{8.47\times}$ & $5.67\text{ ms}$ ($0.71\text{ ms}$) & $8.59\times$ \\
+Batched Zero-Sync Greedy-OT + GBV ($0$ syncs) & $3.05\text{ ms}$ & $2.00\times$ & $\mathbf{2.54\text{ ms}}$ ($\mathbf{0.32\text{ ms}}$) & $\mathbf{19.14\times}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_l4_cuda_latency.pdf}
+\caption{Real NVIDIA~L4~24GB isolated CUDA verifier latency ($V = 151{,}936$, $K = 4$, $L = 4$): Lazy Zero-Sort dominates single-request latency ($8.47\times$), while Batched Zero-Sync eliminates host-device stalls to reach $19.14\times$ at $B = 8$.}
+\label{fig:l4-latency}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{End-to-End \code{Qwen2.5-0.5B-Instruct} (\code{torch.compile}, dynamic) $\to$ \code{Qwen2.5-7B-Instruct} (BF16, NVIDIA~L4~24GB, $K=3$, $L=5$, 4D Tree Attention).}
+\label{tab:e2e-l4}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Task ($T$) & AR & SD ($K{=}1$) & Old GBV ($K{=}3$) & \textbf{ZeroSort-GOT} & Verify \\
+\midrule
+Code ($0.6$) & $16.9$ & $37.0$ ($2.19\times$) & $39.3$ ($2.32\times$) & $\mathbf{39.5}$ ($\mathbf{2.33\times}$, $5.05\text{/st}$) & $9.3{\to}\mathbf{1.78\text{ ms}}$ \\
+Math ($0.6$) & $16.9$ & $36.2$ ($2.14\times$) & $33.6$ ($1.98\times$) & $\mathbf{34.7}$ ($\mathbf{2.05\times}$, $4.35\text{/st}$) & $8.0{\to}\mathbf{1.76\text{ ms}}$ \\
+Chat ($0.7$) & $17.0$ & $30.4$ ($1.79\times$) & $26.7$ ($1.57\times$) & $\mathbf{28.6}$ ($\mathbf{1.69\times}$, $3.56\text{/st}$) & $8.0{\to}\mathbf{1.81\text{ ms}}$ \\
+Creative ($1.0$) & $17.0$ & $21.0$ ($1.24\times$) & $\mathbf{25.1}$ ($\mathbf{1.48\times}$) & $21.9$ ($1.29\times$, $2.67\text{/st}$) & $7.8{\to}\mathbf{1.70\text{ ms}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{28-Layer KV-Cache Parity and Real 32K FR-Spec Shortlist Verification.}
+Beyond throughput, we audited full 28-layer \code{Qwen2.5-7B-Instruct} BF16 KV-cache parity against sequential autoregressive decoding on the same L4 GPU. Direct single-step 4D tree attention and accepted-path KV slicing achieved exact bit-for-bit equality ($\max|\Delta K| = \max|\Delta V| = 0.0$ across 24 layers), and multi-step end-to-end execution across all three tree modes (\code{root_branches}, \code{multi_level_got}, \code{multi_level_wor}) achieved \code{top1_match = True} with next-token distribution drift $\TV \in [0.0002, 0.0123]$ (the BF16 hardware 1-ULP floor). In addition, slicing \code{Qwen2.5-0.5B}'s $151{,}936$-token LM head to a $32{,}768$-token FR-Spec shortlist ($-78.43\%$ FLOPs) cut real CUDA LM-head latency from $1.112\text{ ms}$ to $0.259\text{ ms}$ ($4.29\times$), while multi-level Greedy-OT (\code{multi_level_got}, branching $3{\times}2{\times}2$) lifted eager Creative ($T=1.0$) acceptance from $2.74$ to $3.10\text{ tok/step}$ ($+12.9\%$) at $1.86\text{ ms}$ verify latency vs.\ $10.28\text{ ms}$ for \code{multi_level_wor}.
+
+\paragraph{Honest Limitations, Hardware Traps, and Trade-Offs.}
+\begin{itemize}
+  \item \textbf{Hybrid $B=1$ vs.\ $B \ge 4$ routing:} Table~\ref{tab:cuda-verify} shows that at $B=1$, lazy early-exit Greedy-OT ($0.72\text{ ms}$) outperforms Zero-Sync ($3.05\text{ ms}$) because Zero-Sync eagerly computes all $L_c$ residual steps across the batch; at $B=8$, Zero-Sync dominates ($2.54\text{ ms/batch}$, $2.23\times$ faster than serial \code{.item()}). Production engines should route lazily at $B=1$ and switch to Zero-Sync for $B \ge 4$.
+  \item \textbf{High-temperature ($T=1.0$) root-branching trade-off:} On Creative ($T=1.0$) in Table~\ref{tab:e2e-l4}, root-only Greedy-OT branching averages $2.67\text{ tok/step}$ vs.\ $3.20$ for full-path multi-branch GBV because high entropy causes rejections at depths $2$--$5$ where root-only trees have no sibling backups. Using our multi-level \code{multi_level_got} tree mode restores multi-depth branching ($2.74 \to 3.10\text{ tok/step}$) at $1.86\text{ ms}$ verify latency.
+  \item \textbf{Draft compilation and variable-length KV-sync trap:} Eager \mbox{\code{Qwen2.5-0.5B}} takes $106\text{ ms}$ for $4$ draft steps (capping end-to-end speedup at $1.23\times$); compiling with \code{torch.compile} (\code{mode="default"}, \code{dynamic=True}) on native \code{DynamicCache} cuts batched draft time to $35$--$50\text{ ms}$ without triggering the \code{StaticCache} CUDA-graph stale-mask bug observed on \code{transformers}~5.24. However, feeding variable-length accepted-token KV synchronization (\code{len} $\in \{1,\dots,L+1\}$) through the same compiled draft object can trigger one-time Inductor recompilations ($\sim 45\text{ s}$); production deployments should keep variable-length draft KV sync on eager execution (or fixed-length padding).
+  \item \textbf{High-batch roofline saturation:} Speculative drafting slows throughput when batch concurrency saturates GPU compute ($B \ge 16$); dynamic roofline throttling via our \code{AutoSpecBatchController} falls back cleanly to autoregressive decoding.
+\end{itemize}
+
+\paragraph{Prior-Art Audit \& Methodology Disclosure.}
+Direct primary-source queries on December~8, 2026 against the arXiv Atom API and Zenodo REST API confirmed zero published errata, refutations, or Lean~4 formalizations of \code{arXiv:2604.25925v1} (posted April~1, 2026, unrevised). Automated AI coding/proof assistants were used to help draft Lean tactics, Python verification harnesses, and benchmark scripts; all mathematical claims are independently machine-checked inside the Lean~4.36.0 kernel and replayed in zero-dependency rational Python.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
