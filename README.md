@@ -1,5 +1,8 @@
 # A Machine-Checked Refutation of SpecTr-GBV (arXiv:2604.25925) and Zero-Sort Lossless Multi-Draft Speculative Verifiers
 
+[![CI](https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/actions/workflows/verify.yml/badge.svg)](https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/actions/workflows/verify.yml)
+[![HF Space](https://img.shields.io/badge/HuggingFace-Interactive%20Lab-yellow.svg)](https://huggingface.co/spaces/master-is-six/verified-ai-systems-lab)
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24993226.svg)](https://doi.org/10.5281/zenodo.24993226)
 
 Companion formally verified artifact for our preprint refuting Theorem 4.2 of *SpecTr-GBV* (`arXiv:2604.25925v1`) in pure Lean 4.36.0 core and providing zero-sort lossless multi-draft / tree speculative verifiers verified on NVIDIA L4 24GB (`Qwen2.5-0.5B-Instruct` → `Qwen2.5-7B-Instruct`).

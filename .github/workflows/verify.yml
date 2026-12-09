@@ -1,0 +1,40 @@
+name: Formal Verification & Reproducibility CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lean4-and-dual-verify:
+    name: Lean 4.36.0 + Stdlib Dual Verifier + Review Harness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan & Lean v4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Verify Lean 4.36.0 Proof Directly (0 Mathlib, 0 sorry)
+        run: lean lean/SpecDecodeTreeOTInvariant.lean
+
+      - name: Run Independent Zero-Dependency Rational & V=1000 Chi2 Verifier
+        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/independent_verify.py
+
+      - name: Run Automated Claim-Evidence & Zenodo Readiness Harness (100/100)
+        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/review_harness.py
+
+  pytorch-zerosort-verifier:
+    name: Drop-In PyTorch Zero-Sync Verifier Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install CPU PyTorch
+        run: pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Run Zero-Sync Verifier Self-Test (0 host .item() syncs)
+        run: PYTHONDONTWRITEBYTECODE=1 python3 python/zerosort_verifier.py
