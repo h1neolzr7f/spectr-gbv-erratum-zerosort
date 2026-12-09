@@ -8,7 +8,7 @@ on:
 
 jobs:
   lean4-and-dual-verify:
-    name: Lean 4.36.0 + Stdlib Dual Verifier + Review Harness
+    name: Lean 4.36.0 (14 Theorems, Alg.1 Interpreter) + Dual Verifier + Harness
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,17 +18,17 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
 
-      - name: Verify Lean 4.36.0 Proof Directly (0 Mathlib, 0 sorry)
+      - name: Verify Lean 4.36.0 Proof Directly (14 Theorems, 0 Mathlib, 0 sorry)
         run: lean lean/SpecDecodeTreeOTInvariant.lean
 
       - name: Run Independent Zero-Dependency Rational & V=1000 Chi2 Verifier
         run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/independent_verify.py
 
-      - name: Run Automated Claim-Evidence & Zenodo Readiness Harness (100/100)
+      - name: Run Automated Claim-Evidence & Readiness Harness
         run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/review_harness.py
 
-  pytorch-zerosort-verifier:
-    name: Drop-In PyTorch Zero-Sync Verifier Test
+  pytorch-zerosort-cpu-logic:
+    name: CPU Logic, Tokenizer Contract & Equal-Work Smoke (NOT GPU Timing Proof)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +36,8 @@ jobs:
       - name: Install CPU PyTorch
         run: pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
 
-      - name: Run Zero-Sync Verifier Self-Test (0 host .item() syncs + empirical TV)
+      - name: Run Zero-Sync Verifier Logic, Tokenizer & Multi-Case TV Self-Test (CPU)
         run: PYTHONDONTWRITEBYTECODE=1 python3 python/zerosort_verifier.py
 
-      - name: Run Standalone Verifier Benchmark Smoke Test
-        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/bench_zerosort_verifier.py --vocab 4096 --iters 2
+      - name: Run Equal-Work L=4 Verifier Smoke Test (CPU; GPU numbers archived separately)
+        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/bench_zerosort_verifier.py --vocab 4096 --k 4 --l 4 --warmup 1 --iters 3

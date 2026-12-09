@@ -47,7 +47,7 @@
   \small Litang Academic Club ({\cjkfont 理塘学术俱乐部})
 }
 
-\date{December 9, 2026 (v1.0.1)}
+\date{December 9, 2026 (v1.0.2)}
 
 \begin{document}
 \maketitle
@@ -55,7 +55,7 @@
 \begin{abstract}
 Lossless speculative decoding guarantees that the emitted token sequence is distributed identically to the target language model $q$. We present a machine-checked Lean~4.36.0 refutation of Theorem~4.2 (Distribution Preservation) of \emph{SpecTr-GBV} (Lin et~al., \code{arXiv:2604.25925v1}, April~2026). On the minimal binary instance $V=2$, $K=2$, $L=1$ with draft $p = (1/2, 1/2)$ and target $q = (9/10, 1/10)$, literal execution of Algorithm~1 (including its rejected-token set $H$ and early \code{break}) emits token~$0$ with exact probability $755/810 = 151/162 \neq 9/10$, incurring an irreducible total-variation distortion of $\TV = 13/405 \approx 0.0321$. We trace this failure to an order-dependent \emph{early-break shadowing fallacy} in Appendix~A of \code{arXiv:2604.25925v1}: even if $H$-skipping is removed, the output law remains distorted ($1829/2025 \neq 9/10$, $\TV = 13/4050$). Across all $380$ distinct rational pairs $(p_0, q_0)$ on a $20 \times 20$ grid, $380/380$ ($100\%$) are distorted (reaching $\TV = 11/100 = 0.1100$), and Eq.~(4) hits a $0/0$ singularity whenever $p = q$. Crucially, the distortion is \emph{not} a binary-vocabulary artifact: on a Zipfian vocabulary ($V=1{,}000$, $N=100{,}000$ samples), Algorithm~1's error scales monotonically upward with draft count $K \in \{2,4,8\}$ from $\TV = 0.1343$ to $0.2195$ (Pearson $\chi^2(19) = 7{,}961.84 \to 22{,}241.45$).
 
-As a drop-in lossless replacement that eliminates the $O(L \cdot V \log V)$ vocabulary-sort bottleneck of i.i.d.\ multi-path Gumbel-Based Verification, we formalize $11$ constructive invariants plus both SpecTr-GBV refutations ($13$ public theorems total) in pure Lean~4.36.0 core ($370$ lines, $18{,}082$ bytes, zero Mathlib, zero \code{sorry}, standard axioms only) covering Repaired Greedy-OT (\code{arXiv:2502.18779v2} with support-collapse repair) and Repaired Traversal-WOR leaf-to-root telescoping (\code{arXiv:2505.12398}), complemented by exact rational verification of FR-Spec lossless shortlist recovery (\code{arXiv:2502.14856}). Independently verified in stdlib Python exact rational arithmetic across $1{,}500+$ regimes ($\max \TV = 0$; $V=1{,}000$ Zipf $\chi^2(19) \le 24.82$) and accompanied by a standalone PyTorch verifier (\code{python/zerosort_verifier.py}) and archived L4 benchmark data (\code{data/l4_verifier_benchmarks.json}), our batched Zero-Sync CUDA verifier achieves a $19.14\times$ verifier speedup at $B=8$ ($48.69 \to 2.54\text{ ms/batch}$ on NVIDIA~L4~24GB, $V=151{,}936$), $4.29\times$ real 32K FR-Spec LM-head speedup, and up to $2.33\times$ end-to-end throughput ($39.5\text{ tok/s}$ on Code, while transparently reporting where single-draft SD outperforms $K=3$ branching on Math/Chat).
+As a drop-in lossless replacement that eliminates the $O(L \cdot V \log V)$ vocabulary-sort bottleneck of i.i.d.\ multi-path Gumbel-Based Verification, we formalize $14$ public theorems in pure Lean~4.36.0 core ($494$ lines, $24{,}496$ bytes, zero Mathlib, zero \code{sorry}, standard axioms only): an \emph{executable finite-state probabilistic interpreter} of SpecTr-GBV Algorithm~1 proving both the with-$H$ ($151/162 \neq 9/10$) and no-$H$ ($1829/2025 \neq 9/10$) refutations plus positive-probability reachability of the Eq.~(4) $0/0$ singularity at $p = q$ ($\Pr = 2/9$ with $H$, $1/9$ without $H$), together with $11$ constructive rational-model invariants for Repaired Greedy-OT (\code{arXiv:2502.18779v2} with support-collapse repair) and Repaired Traversal-WOR (\code{arXiv:2505.12398}). Independently verified in stdlib Python exact rational arithmetic across $1{,}500+$ regimes ($\max \TV = 0$; $V=1{,}000$ Zipf $\chi^2(19) \le 24.82$) and accompanied by a standalone PyTorch verifier (\code{python/zerosort_verifier.py}) with explicit tokenizer-prefix contracts and branchless drafting, our equal-work $[B, L{=}4, V{=}151{,}936]$ CUDA evaluation on NVIDIA~Tesla~T4 (\code{data/gpu_equal_work_v2.json}) measures $1.73\times$ ($B{=}1$) and $1.84\times$ ($B{=}8$) complete draft+verify speedups over batched Sort-GBV ($3.17\times$ verify-only, $6.02\times$ faster than serial Lazy at $B{=}8$), alongside a CUDA \code{torch.profiler} audit showing $0$ explicit Python syncs and $1$ internal ATen \code{multinomial} sync. We restrict the SpecTr-GBV refutation strictly to the printed \code{arXiv:2604.25925v1} algorithm and assumptions, and explicitly distinguish archived historical L4 end-to-end decoding results from isolated equal-work verifier benchmarks.
 \end{abstract}
 
 \noindent\textbf{Keywords:} Speculative decoding; SpecTr-GBV; Formal verification; Lean~4; Optimal transport; Erratum; Large language models.
@@ -69,9 +69,9 @@ In April~2026, Lin et~al.~\cite{lin2026spectrgbv} (\code{arXiv:2604.25925v1}) pr
 
 \paragraph{Contributions.}
 \begin{enumerate}
-  \item \textbf{Machine-checked refutation and large-vocabulary scaling diagnosis (Section~\ref{sec:refutation}):} We prove in pure Lean~4.36.0 core (Theorem~\ref{thm:refutation}, \code{spectr_gbv_alg1_target_distortion_counterexample}) that SpecTr-GBV Algorithm~1 distorts $q_0 = 9/10$ to $755/810 = 151/162$ ($\TV = 13/405$), pinpoint the exact false identity in Appendix~A (early-\code{break} shadowing), show $380/380$ rational $(p_0, q_0)$ grid points are distorted (up to $\TV = 11/100$), verify the $p = q$ singularity in Eq.~(4), and demonstrate on a $V=1{,}000$ Zipfian vocabulary ($N=100{,}000$) that distortion worsens monotonically with $K \in \{2,4,8\}$ ($\TV = 0.1343 \to 0.2195$, $\chi^2(19) = 7{,}961.84 \to 22{,}241.45$).
-  \item \textbf{Zero-sort formally verified lossless replacements (Section~\ref{sec:repaired}):} We formalize $11$ constructive theorems (plus $2$ refutation theorems, $13$ total) in pure Lean~4.36.0 core (zero Mathlib, zero \code{sorry}, zero \code{native_decide}) proving exact marginal conservation, unconditional single-draft dominance, support-collapse singularity repair, and leaf-to-root telescoping for Repaired Greedy-OT~\cite{hu2025optimal} and Traversal-WOR~\cite{weng2025traversal}, alongside exact rational verification of FR-Spec shortlist rare-token recovery~\cite{zhao2025frspec}.
-  \item \textbf{Real-hardware GPU evaluation and honest trade-offs (Section~\ref{sec:hardware}):} On an NVIDIA~L4~24GB GPU with \code{Qwen2.5-0.5B-Instruct} $\to$ \code{Qwen2.5-7B-Instruct} (BF16), we measure both isolated CUDA verifier speedups ($19.14\times$ at $B=8$ via Zero-Sync execution) and full end-to-end throughput ($1.29\times$--$2.33\times$), transparently reporting where root-only branching trails full-path trees (Creative $T=1.0$) and how multi-level trees close the gap.
+  \item \textbf{Machine-checked executable-interpreter refutation and large-vocabulary scaling (Section~\ref{sec:refutation}):} We encode an executable finite-state probabilistic interpreter of SpecTr-GBV Algorithm~1 (\code{evalSpecTrGBVLoop}, including $H$, early \code{break}, Eqs.~(3)--(4), and ordered i.i.d.\ draws) in pure Lean~4.36.0 core and prove both the with-$H$ ($151/162 \neq 9/10$, $\TV = 13/405$) and no-$H$ ($1829/2025 \neq 9/10$, $\TV = 13/4050$) distortions, prove that the $p = q$ Eq.~(4) $0/0$ singularity is \emph{actually reached} with positive probability $2/9$ (with $H$) and $1/9$ (without $H$) (Theorem~\ref{thm:lean-summary}(14)), show $380/380$ rational $(p_0, q_0)$ grid points are distorted (up to $\TV = 11/100$), and demonstrate on a $V=1{,}000$ Zipfian vocabulary ($N=100{,}000$) that distortion worsens monotonically with $K \in \{2,4,8\}$ ($\TV = 0.1343 \to 0.2195$, $\chi^2(19) = 7{,}961.84 \to 22{,}241.45$).
+  \item \textbf{Zero-sort formally verified rational-model replacements (Section~\ref{sec:repaired}):} We formalize $11$ constructive theorems (plus $3$ refutation/reachability theorems, $14$ total) in pure Lean~4.36.0 core (zero Mathlib, zero \code{sorry}, zero \code{native_decide}) proving exact rational-model marginal conservation, unconditional single-draft dominance, support-collapse singularity repair, and leaf-to-root telescoping for fixed-$K$ $O(V)$ Repaired Greedy-OT~\cite{hu2025optimal} and Traversal-WOR~\cite{weng2025traversal}, alongside exact rational verification of FR-Spec shortlist rare-token recovery~\cite{zhao2025frspec}.
+  \item \textbf{Equal-work CUDA verifier evaluation, profiler sync audit, and honest trade-offs (Section~\ref{sec:hardware}):} We evaluate equal-work $[B, L{=}4, V{=}151{,}936]$ CUDA verifier blocks on NVIDIA~Tesla~T4 ($1.73\times$--$1.84\times$ complete draft+verify; $3.17\times$ verify-only; $6.02\times$ vs.\ serial Lazy at $B{=}8$), run \code{torch.profiler} to count real CUDA syncs (exposing $1$ internal ATen \code{multinomial} sync even with $0$ explicit Python syncs), verify 10-seed numerical precision edges, and separately report historical NVIDIA~L4 end-to-end \code{Qwen2.5-0.5B} $\to$ \code{7B} numbers with full trade-offs.
 \end{enumerate}
 
 \section{Refutation of SpecTr-GBV Alg.~1 (arXiv:2604.25925v1)}
@@ -162,7 +162,7 @@ The formula $h_x$ in Equation~\eqref{eq:spectr-h} was calibrated as if token $x$
 \label{prop:grid}
 \leavevmode
 \begin{enumerate}
-  \item \textbf{Zero-over-zero singularity:} Whenever $p = q$, $\min(1, p(x)/q(x)) = 1$ for all $x \in \Omega$, so every numerator and the denominator of Equation~\eqref{eq:spectr-res} vanish identically ($0/0$).
+  \item \textbf{Reachable zero-over-zero singularity:} Whenever $p = q$, $\min(1, p(x)/q(x)) = 1$ for all $x \in \Omega$, so every numerator and the denominator of Equation~\eqref{eq:spectr-res} vanish identically ($0/0$). Crucially, this branch is \emph{not} a zero-probability edge case: at $p = q = (1/2, 1/2)$ and $K = 2$, Equation~\eqref{eq:spectr-h} yields $h_0 = h_1 = \frac{1/2}{3/4} = 2/3 < 1$ (not $1$), so Algorithm~1 rejects all drafts and enters the undefined $0/0$ residual branch with strictly positive probability $2/9$ (with $H$) and $1/9$ (without $H$), as machine-checked in Theorem~\ref{thm:lean-summary}(14).
   \item \textbf{Pervasiveness on $20 \times 20$ rational grid:} Evaluating Algorithm~1 in exact rational arithmetic over all $380$ pairs $(p_0, q_0) \in \{\frac{1}{21}, \dots, \frac{20}{21}\}^2$ with $p_0 \neq q_0$ yields strictly nonzero target distortion on \textbf{$380/380$ ($100\%$)} of instances, attaining a maximum binary error of $\TV = 11/100 = 0.1100$ at $(p_0, q_0) = (3/7, 10/21)$ (where Algorithm~1 outputs token~$0$ with probability $1231/2100 \approx 0.5862$ instead of $10/21 \approx 0.4762$).
 \end{enumerate}
 \end{proposition}
@@ -199,7 +199,7 @@ SpecTr-GBV Alg.~1 (\cite{lin2026spectrgbv}) & $0.13426$ & $7{,}961.84$ & $0.1892
 \section{Formally Verified Zero-Sort Lossless Replacements}
 \label{sec:repaired}
 
-To replace both the invalid SpecTr-GBV coupling and the $O(L \cdot V \log V)$ vocabulary-sorting bottleneck of i.i.d.\ multi-path Gumbel-Based Verification~\cite{sun2024block} ($87.96\text{ ms}$ on CPU and $48.69\text{ ms}$ for $B=8$ on L4 at $V = 151{,}936$), we formalize three complementary $O(V)$ zero-sort lossless mechanisms in \code{lean/SpecDecodeTreeOTInvariant.lean}:
+To replace both the invalid SpecTr-GBV coupling and the $O(L \cdot V \log V)$ vocabulary-sorting bottleneck of i.i.d.\ multi-path Gumbel-Based Verification~\cite{sun2024block}, we formalize fixed-$K$ $O(V)$ zero-sort lossless mechanisms in exact rational arithmetic (\code{Rat}) inside \code{lean/SpecDecodeTreeOTInvariant.lean} (note: PyTorch \code{torch.topk} complexity depends on $K$ and backend kernel selection, and rational conservation theorems do not by themselves establish full multi-step tree stochastic process or finite-precision float32 runtime equivalence):
 
 \begin{enumerate}
   \item \textbf{Repaired Greedy-OT Multi-Draft + Lazy GBV Chains:} Following Hu et~al.~\cite{hu2025optimal} (Section~5 / Theorem~8), we draft deterministic $\text{Top-}(K{-}1)(p)$ via linear-time \code{argpartition} (zero full-vocab sort) plus one random tail token $x_K \sim p^{\neg T}$, where $p^{\neg T}(x) = p(x)/t$ for $x \notin T$ and $t = 1 - p(T)$. Theorems~\ref{thm:lean-summary}(3--6) prove exact target marginals inside and outside $T$ and unconditional dominance $\alpha_{\text{Greedy}}(q,p,T) \ge \sum_x \min(q(x),p(x))$. Moreover, Theorem~\ref{thm:lean-summary}(7) repairs the \emph{support-collapse singularity} ($t = 0$, e.g.\ top-$k$/top-$p$ drafts): sampling $Y \sim q$ directly and accepting iff $Y \in T$ avoids $0/0$ while still strictly dominating single-draft SD. Continuation chains behind the accepted branch are verified by lazy zero-sort single-path block verification.
@@ -209,16 +209,16 @@ To replace both the invalid SpecTr-GBV coupling and the $O(L \cdot V \log V)$ vo
 
 \begin{theorem}[Summary of Machine-Checked Invariants]
 \label{thm:lean-summary}
-The standalone proof file \code{lean/SpecDecodeTreeOTInvariant.lean} ($370$ lines, $18{,}082$ bytes) with SHA-256 digest
+The standalone proof file \code{lean/SpecDecodeTreeOTInvariant.lean} ($494$ lines, $24{,}496$ bytes) with SHA-256 digest
 \[
-  \texttt{\footnotesize aece4d7cda0ae58c893b8bc004fa681be86b79aa8cdfb400bedda7e816ad6060}
+  \texttt{\footnotesize 2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443}
 \]
-compiles cleanly under Lean~\code{4.36.0} with zero Mathlib dependencies, zero \code{sorry}, zero \code{native_decide}, and zero warnings, depending strictly on the standard axioms \code{propext}, \code{Classical.choice}, and \code{Quot.sound}. It establishes all $13$ public theorems ($6$ definitions) listed in Table~\ref{tab:traceability}.
+compiles cleanly under Lean~\code{4.36.0} with zero Mathlib dependencies, zero \code{sorry}, zero \code{native_decide}, and zero warnings, depending strictly on the standard axioms \code{propext}, \code{Classical.choice}, and \code{Quot.sound}. It establishes all $14$ public theorems ($18$ definitions, including the executable finite-state Algorithm~1 interpreter \code{evalSpecTrGBVLoop}) listed in Table~\ref{tab:traceability}.
 \end{theorem}
 
 \begin{table}[t]
 \centering
-\caption{Declaration Traceability Table (\code{lean/SpecDecodeTreeOTInvariant.lean}, Lean~4.36.0, zero Mathlib). Note: Theorems~1--11 follow the original Greedy-OT/Traversal-WOR convention ($p=\text{target}$, $q=\text{draft}$), whereas Theorems~12--13 follow SpecTr-GBV ($p=\text{draft}$, $q=\text{target}$).}
+\caption{Declaration Traceability Table (\code{lean/SpecDecodeTreeOTInvariant.lean}, Lean~4.36.0, zero Mathlib). Theorems~1--11 use Greedy-OT/Traversal-WOR notation ($p=\text{target}$, $q=\text{draft}$); Theorems~12--14 execute \code{evalSpecTrGBVLoop} using SpecTr-GBV notation ($p=\text{draft}$, $q=\text{target}$).}
 \label{tab:traceability}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -237,8 +237,9 @@ compiles cleanly under Lean~\code{4.36.0} with zero Mathlib dependencies, zero \
 9 & \code{traversal_sum_conservation} & 281 & Finite-sum lifting of conservation \\
 10 & \code{traversal_step_telescoping_identity} & 290 & $a + (1-a)\frac{r}{r + 1 - w} = w$ (Eq.~3 of \cite{weng2025traversal}) \\
 11 & \code{traversal_accept_prob_bounds} & 302 & $0 \le \frac{r}{r + 1 - w} \le 1$ \\
-12 & \code{spectr_gbv_alg1_target_distortion_counterexample} & 323 & Alg.~1 (with $H$): $755/810 \neq 9/10$ ($\TV = 13/405$) \\
-13 & \code{spectr_gbv_alg1_no_H_distortion_counterexample} & 349 & Alg.~1 (no $H$): $1829/2025 \neq 9/10$ ($\TV = 13/4050$) \\
+12 & \code{spectr_gbv_alg1_target_distortion_counterexample} & 413 & Interpreter (with $H$): $755/810 \neq 9/10$ ($\TV = 13/405$) \\
+13 & \code{spectr_gbv_alg1_no_H_distortion_counterexample} & 426 & Interpreter (no $H$): $1829/2025 \neq 9/10$ ($\TV = 13/4050$) \\
+14 & \code{spectr_gbv_eq4_p_eq_q_reachable_singularity} & 475 & At $p=q$: $h=2/3$, Eq.~(4) $= 0/0$ reached w.p.\ $2/9$ ($1/9$ no-$H$) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -246,24 +247,30 @@ compiles cleanly under Lean~\code{4.36.0} with zero Mathlib dependencies, zero \
 \paragraph{Independent Stdlib-Only Dual Verification.}
 To eliminate single-tool trust, \code{scripts/independent_verify.py} shares zero code with Lean and uses only Python's standard library (\code{fractions.Fraction} and \code{bisect}). In under $6\text{ s}$ total, it independently confirms: (i)~Theorem~\ref{thm:refutation} ($151/162 \neq 9/10$, $\TV = 13/405$, no-$H$ variant $1829/2025$, $p=q$ $0/0$ trap, and $380/380$ grid distortion up to $\TV = 11/100$); (ii)~exact $\TV = 0$ rational conservation and SD dominance across $462$ non-degenerate plus $88$ support-collapse Greedy-OT regimes; (iii)~exact telescoping across $500$ Traversal-WOR regimes; (iv)~exact rare-token recovery ($\TV = 0$) across $500$ FR-Spec shortlist regimes; and (v)~the $V=1{,}000$ Zipfian scaling refutation in Table~\ref{tab:large-vocab}.
 
-\section{Real-Hardware NVIDIA L4 24GB Evaluation and Trade-Offs}
+\section{Equal-Work CUDA Verifier Evaluation, Profiler Audit, and Trade-Offs}
 \label{sec:hardware}
 
-We benchmarked our PyTorch/CUDA implementation on a real NVIDIA~L4~24GB GPU pairing \code{Qwen/Qwen2.5-0.5B-Instruct} ($V_d = 151{,}936$) with \code{Qwen/Qwen2.5-7B-Instruct} ($V_t = 152{,}064$, BF16; lossless zero-padding aligns the $128$ TensorCore-padded target slots). To eliminate host-device \code{.item()} synchronization stalls in batched serving, we implement a branchless single-buffer \code{Zero-Sync} batched GPU kernel verified via monkey-patched \code{Tensor.item()} prohibition ($0$ host syncs).
+\paragraph{Equal-Work $[B, L{=}4, V{=}151{,}936]$ CUDA Benchmark and Sync Audit.}
+To ensure strict work equivalence across verifier arms (correcting an unequal-work comparison in \code{v1.0.1} where serial-across-$B$ \code{torch.sort} was compared against a single root verification), \code{scripts/bench_zerosort_verifier.py} benchmarks identical $[B, L{=}4, V{=}151{,}936]$ tensors emitting matched $[B, L]$ tokens across $30$ timed iterations ($10$ warmups) on an NVIDIA~Tesla~T4 (\code{PyTorch 2.14.1+cu130}; raw samples archived in \code{data/gpu_equal_work_v2.json}). Table~\ref{tab:cuda-verify} and Figure~\ref{fig:l4-latency} separate primitive microbenchmarks (\code{torch.sort} vs.\ \code{torch.topk}) from complete $L{=}4$-position verifiers. On equal batched work, \code{ZeroSync} Greedy-OT achieves $1.73\times$ ($B{=}1$) and $1.84\times$ ($B{=}8$) draft+verify speedups over batched \code{Sort-GBV} ($3.17\times$ verify-only at $B{=}8$, and $3.50\times$--$6.02\times$ faster than serial \code{Lazy} at $B{=}8$).
+
+Furthermore, \code{python/zerosort_verifier.py} eliminates all explicit Python \code{.item()} and \code{if .any()} host syncs (using branchless \code{torch.where} in \code{greedy_ot_draft_root}), enforces an explicit shared-prefix tokenizer contract (\code{verify_tokenizer_compatibility}) before allowing right zero-padding, and passes a 10-seed $\times 50{,}000$-draw CUDA numerical edge audit across random, extreme-logit ($T{=}0.1$), mismatched-vocab ($V_{12}{\leftrightarrow}V_{16}$), support-collapse, and tiny-residual ($10^{-6}$, $\TV{=}0.00000$) regimes ($\max \TV \le 0.01353$). Running \code{torch.profiler} on CUDA confirms $0$ explicit Python host syncs, while transparently revealing \textbf{$1$ internal ATen \code{multinomial} CUDA sync} (\code{cudaMemcpyAsync}/\code{aten::item}/\code{cudaDeviceSynchronize}) per batched call inside PyTorch's C++ multinomial kernel (vs.\ $32+$ host syncs in serial \code{Lazy} at $B{=}8, L{=}4$). Note that GitHub Actions CPU CI verifies logic and TV only, not CUDA timing or synchronization.
 
 \begin{table}[t]
 \centering
-\caption{Isolated CUDA Verifier Latency on NVIDIA~L4~24GB ($V=151{,}936$, $K=4$, $L=4$).}
+\caption{Equal-Work Isolated CUDA Verifier Benchmark on NVIDIA~Tesla~T4 ($[B, L{=}4, V{=}151{,}936]$, $K{=}4$, $30$ timed iters, median latency; raw archive: \code{data/gpu_equal_work_v2.json}).}
 \label{tab:cuda-verify}
 \footnotesize
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Verifier Kernel & $B{=}1$ & $B{=}1$ Gain & $B{=}8$ Batch (Per-Req) & $B{=}8$ Gain \\
+Equal-Work Kernel ($[B, 4, 151{,}936]$) & $B{=}1$ Med. & $B{=}1$ Gain & $B{=}8$ Med. & $B{=}8$ Gain \\
 \midrule
-Sort-based GBV-i.i.d.\ (\code{torch.sort}) & $6.11\text{ ms}$ & $1.00\times$ & $48.69\text{ ms}$ ($6.09\text{ ms}$) & $1.00\times$ \\
-Lazy Zero-Sort Greedy-OT + GBV (\code{.item()}) & $\mathbf{0.72\text{ ms}}$ & $\mathbf{8.47\times}$ & $5.67\text{ ms}$ ($0.71\text{ ms}$) & $8.59\times$ \\
-Batched Zero-Sync Greedy-OT + GBV ($0$ syncs) & $3.05\text{ ms}$ & $2.00\times$ & $\mathbf{2.54\text{ ms}}$ ($\mathbf{0.32\text{ ms}}$) & $\mathbf{19.14\times}$ \\
+Primitive: \code{torch.sort(q)} vs.\ \code{torch.topk(p, 3)} & $1.01 \to 0.30\text{ ms}$ & $3.34\times$ & $5.31 \to 0.94\text{ ms}$ & $5.65\times$ \\
+\midrule
+Sort-GBV Complete Block ($L{=}4$, batched) & $2.65\text{ ms}$ & $1.00\times$ & $8.62\text{ ms}$ & $1.00\times$ \\
+Lazy Zero-Sort GOT Block ($L{=}4$, serial \code{.item()}) & $2.25\text{ ms}$ & $1.18\times$ & $16.36\text{ ms}$ & $0.53\times$ \\
+\textbf{ZeroSync GOT Block ($L{=}4$, draft+verify)} & $\mathbf{1.53\text{ ms}}$ & $\mathbf{1.73\times}$ & $\mathbf{4.68\text{ ms}}$ & $\mathbf{1.84\times}$ \\
+\textbf{ZeroSync GOT Block ($L{=}4$, verify-only)} & $1.73\text{ ms}$ & $1.53\times$ & $\mathbf{2.72\text{ ms}}$ & $\mathbf{3.17\times}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -271,13 +278,13 @@ Batched Zero-Sync Greedy-OT + GBV ($0$ syncs) & $3.05\text{ ms}$ & $2.00\times$ 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_l4_cuda_latency.pdf}
-\caption{Real NVIDIA~L4~24GB isolated CUDA verifier latency ($V = 151{,}936$, $K = 4$, $L = 4$): Lazy Zero-Sort dominates single-request latency ($8.47\times$), while Batched Zero-Sync eliminates host-device stalls to reach $19.14\times$ at $B = 8$.}
+\caption{Equal-work $[B, L{=}4, V{=}151{,}936]$ CUDA verifier median latency on NVIDIA~Tesla~T4 ($30$ iterations, \code{data/gpu_equal_work_v2.json}): ZeroSync Greedy-OT beats batched Sort-GBV by $1.73\times$ ($B{=}1$) and $1.84\times$ ($B{=}8$) on full draft+verify, and $3.17\times$ ($6.02\times$ vs.\ serial Lazy) on verify-only.}
 \label{fig:l4-latency}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{End-to-End \code{Qwen2.5-0.5B-Instruct} (\code{torch.compile}, dynamic) $\to$ \code{Qwen2.5-7B-Instruct} (BF16, NVIDIA~L4~24GB, $K=3$, $L=5$, 4D Tree Attention).}
+\caption{Reported Historical End-to-End \code{Qwen2.5-0.5B-Instruct} (\code{torch.compile}, dynamic) $\to$ \code{Qwen2.5-7B-Instruct} (BF16, NVIDIA~L4~24GB, $K=3$, $L=5$, 4D Tree Attention; archived in \code{data/l4_verifier_benchmarks.json}, separate from standalone root/block verifier script).}
 \label{tab:e2e-l4}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -296,17 +303,16 @@ Creative ($1.0$) & $17.0$ & $21.0$ ($1.24\times$) & $\mathbf{25.1}$ ($\mathbf{1.
 \paragraph{28-Layer KV-Cache Parity and Real 32K FR-Spec Shortlist Verification.}
 Beyond throughput (raw metrics archived in \code{data/l4_verifier_benchmarks.json}, with the isolated verifier benchmark reproducible via \code{scripts/bench_zerosort_verifier.py} on \code{python/zerosort_verifier.py}), we audited KV-cache parity against sequential autoregressive decoding on the same L4 GPU. Direct single-step 4D tree attention and accepted-path KV slicing on 24-layer \code{Qwen2.5-0.5B-Instruct} achieved exact bit-for-bit equality ($\max|\Delta K| = \max|\Delta V| = 0.0$), and full multi-step end-to-end decoding on 28-layer \code{Qwen2.5-7B-Instruct} (BF16) across all three tree modes (\code{root_branches}, \code{multi_level_got}, \code{multi_level_wor}) achieved \code{top1_match = True} with next-token distribution drift $\TV \in [0.0002, 0.0123]$ (the BF16 hardware 1-ULP floor). In addition, slicing \code{Qwen2.5-0.5B}'s $151{,}936$-token LM head to a $32{,}768$-token FR-Spec shortlist ($-78.43\%$ FLOPs) cut real CUDA LM-head latency from $1.112\text{ ms}$ to $0.259\text{ ms}$ ($4.29\times$), while multi-level Greedy-OT (\code{multi_level_got}, branching $3{\times}2{\times}2$) lifted eager Creative ($T=1.0$) acceptance from $2.74$ to $3.10\text{ tok/step}$ ($+12.9\%$) at $1.86\text{ ms}$ verify latency vs.\ $10.28\text{ ms}$ for \code{multi_level_wor}.
 
-\paragraph{Honest Limitations, Hardware Traps, and Trade-Offs.}
+\paragraph{Honest Limitations, Hardware Traps, and Scope Disclosure.}
 \begin{itemize}
-  \item \textbf{Hybrid $B=1$ vs.\ $B \ge 4$ routing:} Table~\ref{tab:cuda-verify} shows that at $B=1$, lazy early-exit Greedy-OT ($0.72\text{ ms}$) outperforms Zero-Sync ($3.05\text{ ms}$) because Zero-Sync eagerly computes all $L_c$ residual steps across the batch; at $B=8$, Zero-Sync dominates ($2.54\text{ ms/batch}$, $2.23\times$ faster than serial \code{.item()}). Production engines should route lazily at $B=1$ and switch to Zero-Sync for $B \ge 4$.
-  \item \textbf{Multi-branch $K=3$ vs.\ single-draft $K=1$ overhead on Math/Chat:} In Table~\ref{tab:e2e-l4}, while ZeroSort-GOT outperforms Old GBV across Code, Math, and Chat (slashing verify time $4.5\times$--$5.2\times$) and reaches the highest throughput on Code ($39.5\text{ tok/s}$), single-draft SD ($K=1$) slightly beats $K=3$ branching on Math ($36.2$ vs.\ $34.7$) and Chat ($30.4$ vs.\ $28.6$) because the extra $K=3$ draft tree forward cost outweighs the marginal acceptance gain at $T=0.6$--$0.7$.
-  \item \textbf{High-temperature ($T=1.0$) root-branching trade-off:} On Creative ($T=1.0$) in Table~\ref{tab:e2e-l4}, root-only Greedy-OT branching averages $2.67\text{ tok/step}$ vs.\ $3.20$ for full-path multi-branch GBV because high entropy causes rejections at depths $2$--$5$ where root-only trees have no sibling backups. Using our multi-level \code{multi_level_got} tree mode restores multi-depth branching ($2.74 \to 3.10\text{ tok/step}$) at $1.86\text{ ms}$ verify latency.
-  \item \textbf{Draft compilation and variable-length KV-sync trap:} Eager \mbox{\code{Qwen2.5-0.5B}} takes $106\text{ ms}$ for $4$ draft steps (capping end-to-end speedup at $1.23\times$); compiling with \code{torch.compile} (\code{mode="default"}, \code{dynamic=True}) on native \code{DynamicCache} cuts batched draft time to $35$--$50\text{ ms}$ without triggering the \code{StaticCache} CUDA-graph stale-mask bug observed on \code{transformers}~5.24. However, feeding variable-length accepted-token KV synchronization (\code{len} $\in \{1,\dots,L+1\}$) through the same compiled draft object can trigger one-time Inductor recompilations ($\sim 45\text{ s}$); production deployments should keep variable-length draft KV sync on eager execution (or fixed-length padding).
-  \item \textbf{High-batch roofline saturation:} Speculative drafting slows throughput when batch concurrency saturates GPU compute ($B \ge 16$); dynamic roofline throttling via our \code{AutoSpecBatchController} falls back cleanly to autoregressive decoding.
+  \item \textbf{Equal-work verifier gains vs.\ historical L4 numbers:} Table~\ref{tab:cuda-verify} shows that on strictly equal $[B, L{=}4, V{=}151{,}936]$ batched GPU work, ZeroSync achieves $1.73\times$--$1.84\times$ (draft+verify) and $3.17\times$ (verify-only) over batched Sort-GBV, while crushing serial \code{Lazy} by $3.50\times$--$6.02\times$ at $B{=}8$. An earlier \code{v1.0.1} isolated figure ($19.14\times$ on L4) compared serial-across-$B$ sorting against a single batched root step and is superseded by Table~\ref{tab:cuda-verify}; Table~\ref{tab:e2e-l4} reports historical L4 end-to-end decoding numbers whose full 4D-tree model loop is separate from the standalone verifier script.
+  \item \textbf{Rational exactness vs.\ finite-precision runtime:} Our Lean theorems prove exact conservation over \code{Rat}, whereas PyTorch runs in float32/BF16 (with $10^{-12}$ collapse and residual guards; BF16 end-to-end next-token drift $\TV \in [0.0002, 0.0123]$). Moreover, \code{torch.profiler} reveals $1$ internal ATen \code{multinomial} CUDA sync inside \code{ZeroSync}; eliminating even that internal sync requires Gumbel-max \code{argmax} sampling.
+  \item \textbf{Multi-branch $K=3$ vs.\ single-draft $K=1$ overhead on Math/Chat:} In Table~\ref{tab:e2e-l4}, the $2.33\times$ headline is relative to AR (not universal dominance over every speculative baseline): single-draft SD ($K=1$) slightly beats $K=3$ branching on Math ($36.2$ vs.\ $34.7$) and Chat ($30.4$ vs.\ $28.6$), and full-path GBV leads on Creative ($T=1.0$, $25.1$ vs.\ $21.9$), motivating adaptive $K$ and multi-level trees (\code{multi_level_got}, $2.74 \to 3.10\text{ tok/step}$).
+  \item \textbf{Draft compilation and high-batch saturation:} Eager \mbox{\code{Qwen2.5-0.5B}} takes $106\text{ ms}$ for $4$ draft steps; \code{torch.compile} (\code{mode="default"}, \code{dynamic=True}) on \code{DynamicCache} cuts draft time to $35$--$50\text{ ms}$, while variable-length accepted-token KV sync should remain eager to avoid Inductor recompilation. At $B \ge 16$, roofline saturation favors falling back to AR.
 \end{itemize}
 
-\paragraph{Prior-Art Audit \& Methodology Disclosure.}
-Direct primary-source queries on December~8, 2026 against the arXiv Atom API and Zenodo REST API confirmed zero published errata, refutations, or Lean~4 formalizations of \code{arXiv:2604.25925v1} (posted April~1, 2026, unrevised). Automated AI coding/proof assistants were used to help draft Lean tactics, Python verification harnesses, and benchmark scripts; all mathematical claims are independently machine-checked inside the Lean~4.36.0 kernel and replayed in zero-dependency rational Python.
+\paragraph{Prior-Art Audit, Review Status \& Methodology Disclosure.}
+Direct primary-source queries on December~8, 2026 against the arXiv Atom API and Zenodo REST API confirmed zero published errata, refutations, or Lean~4 formalizations of \code{arXiv:2604.25925v1}. Our refutation applies strictly to the printed \code{arXiv:2604.25925v1} Algorithm~1 and Eqs.~(3)--(4) under the stated i.i.d.\ ordered-verification assumptions, pending feedback from the original authors. Neither a Zenodo DOI, green CI, nor machine-checked arithmetic lemmas constitute independent peer review; typed claim-to-evidence anchors are recorded in \code{reports/claims_manifest.json}. Automated AI coding/proof assistants were used to help draft Lean tactics, Python verification harnesses, and benchmark scripts.
 
 \bibliographystyle{plain}
 \bibliography{refs}

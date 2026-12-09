@@ -311,60 +311,184 @@ theorem traversal_accept_prob_bounds
     exact rat_div_le_one hle hden_pos
 
 -- ---------------------------------------------------------------------------
--- 4. Formal Counterexample Refuting arXiv:2604.25925 (SpecTr-GBV Alg 1)
+-- 4. Executable Finite Probabilistic Interpreter & Formal Refutation of
+--    arXiv:2604.25925v1 (SpecTr-GBV Algorithm 1, Eqs. (3)-(4))
 -- ---------------------------------------------------------------------------
 
-/-- Theorem 12 (Refutation of SpecTr-GBV Alg 1, arXiv:2604.25925):
-On `V = 2, K = 2, L = 1`, draft `p = [1/2, 1/2]`, target `q = [9/10, 1/10]`,
-Eq. (3) yields `h_0 = (9/10 * (1 - (4/9)^2)) / (3/4) = 26/27` and `h_1 = 2/15`,
-Eq. (4) yields `p_res = [1, 0]`. Executing Algorithm 1 sequentially across `x_1, x_2 ~ p`
-gives exact output probability `755 / 810` for token 0 instead of `9 / 10 = 729 / 810`,
-proving an irreducible target-distribution distortion of `13 / 405 > 0`. -/
-theorem spectr_gbv_alg1_target_distortion_counterexample :
-    let p0 : Rat := 1 / 2
-    let p1 : Rat := 1 / 2
-    let q0 : Rat := 9 / 10
-    let q1 : Rat := 1 / 10
-    let h0 : Rat := (q0 * (1 - (1 - p0 / q0) * (1 - p0 / q0))) / (1 - (1 - p0) * (1 - p0))
-    let h1 : Rat := (q1 * (1 - (1 - 1) * (1 - 1))) / (1 - (1 - p1) * (1 - p1))
-    let out0 : Rat :=
-      (p0 * p0) * (h0 + (1 - h0) * 1) +
-      (p0 * p1) * (h0 + (1 - h0) * (1 - h1) * 1) +
-      (p1 * p0) * ((1 - h1) * (h0 + (1 - h0) * 1)) +
-      (p1 * p1) * ((1 - h1) * 1)
-    out0 = 755 / 810 ∧ out0 - q0 = 13 / 405 ∧ out0 ≠ q0 := by
-  dsimp only
-  have hh0 : ((9 : Rat) / 10 * (1 - (1 - (1 / 2) / (9 / 10)) * (1 - (1 / 2) / (9 / 10)))) /
-      (1 - (1 - 1 / 2) * (1 - 1 / 2)) = 26 / 27 := by grind
-  have hh1 : ((1 : Rat) / 10 * (1 - (1 - 1) * (1 - 1))) /
-      (1 - (1 - 1 / 2) * (1 - 1 / 2)) = 2 / 15 := by grind
-  rw [hh0, hh1]
+/-- Exact rational power `x^k`. -/
+def ratPow (x : Rat) : Nat → Rat
+  | 0 => 1
+  | k + 1 => x * ratPow x k
+
+/-- Exact rational `min a b`. -/
+def ratMin (a b : Rat) : Rat := if a ≤ b then a else b
+
+/-- Exact rational `max a b`. -/
+def ratMax (a b : Rat) : Rat := if a ≤ b then b else a
+
+/-- SpecTr-GBV Eq. (3) per-token acceptance probability `h_x`:
+    `h(x) = q(x) * (1 - (1 - min(1, p(x) / q(x)))^K) / (1 - (1 - p(x))^K)`. -/
+def gbvEq3AcceptProb (p q : Fin 2 → Rat) (k : Nat) (x : Fin 2) : Rat :=
+  let r := ratMin 1 (p x / q x)
+  let num := q x * (1 - ratPow (1 - r) k)
+  let den := 1 - ratPow (1 - p x) k
+  num / den
+
+/-- SpecTr-GBV Eq. (4) unnormalized residual weight for token `y`:
+    `u(y) = max(0, q(y) - (1 - (1 - p(y))^K) * h(y))`. -/
+def gbvEq4UnnormRes (p q : Fin 2 → Rat) (k : Nat) (y : Fin 2) : Rat :=
+  let cov := 1 - ratPow (1 - p y) k
+  ratMax 0 (q y - cov * gbvEq3AcceptProb p q k y)
+
+/-- SpecTr-GBV Eq. (4) normalized residual distribution on `Fin 2`. -/
+def gbvEq4Residual (p q : Fin 2 → Rat) (k : Nat) (y : Fin 2) : Rat :=
+  let u0 := gbvEq4UnnormRes p q k 0
+  let u1 := gbvEq4UnnormRes p q k 1
+  gbvEq4UnnormRes p q k y / (u0 + u1)
+
+/-- Executable finite-state probabilistic interpreter for SpecTr-GBV Algorithm 1's
+    sequential verification loop over an ordered list of i.i.d. drafts:
+    - If `drafts = []` (all drafts rejected), sample from Eq. (4) residual `gbvEq4Residual`.
+    - If `drafts = x :: rest`:
+      * When `useH = true` and `x ∈ rejected`, skip `x` (Algorithm 1 rejected-set `H`).
+      * Otherwise accept `x` with probability `h = gbvEq3AcceptProb p q k x` and `break`
+        immediately; with probability `1 - h`, record `x` in `rejected` (if `useH`) and
+        continue to `rest`. -/
+def evalSpecTrGBVLoop
+    (p q : Fin 2 → Rat) (k : Nat) (useH : Bool)
+    (rejected : List (Fin 2)) (drafts : List (Fin 2)) (target : Fin 2) : Rat :=
+  match drafts with
+  | [] => gbvEq4Residual p q k target
+  | x :: rest =>
+    if useH && rejected.contains x then
+      evalSpecTrGBVLoop p q k useH rejected rest target
+    else
+      let h := gbvEq3AcceptProb p q k x
+      let emitNow : Rat := if x == target then 1 else 0
+      let nextRej := if useH then x :: rejected else rejected
+      h * emitNow + (1 - h) * evalSpecTrGBVLoop p q k useH nextRej rest target
+
+/-- Exact output marginal probability `P(Y = target)` of SpecTr-GBV Algorithm 1 on `V = 2, K = 2, L = 1`
+    computed by summing over all `2 × 2` ordered i.i.d. draft pairs `(x_1, x_2) ~ p × p`. -/
+def spectrGBVMarginalK2 (p q : Fin 2 → Rat) (useH : Bool) (target : Fin 2) : Rat :=
+  (p 0 * p 0) * evalSpecTrGBVLoop p q 2 useH [] [0, 0] target +
+  (p 0 * p 1) * evalSpecTrGBVLoop p q 2 useH [] [0, 1] target +
+  (p 1 * p 0) * evalSpecTrGBVLoop p q 2 useH [] [1, 0] target +
+  (p 1 * p 1) * evalSpecTrGBVLoop p q 2 useH [] [1, 1] target
+
+/-- Counterexample draft distribution `p = [1/2, 1/2]`. -/
+def gbvCounterP : Fin 2 → Rat
+  | ⟨0, _⟩ => 1 / 2
+  | ⟨1, _⟩ => 1 / 2
+
+/-- Counterexample target distribution `q = [9/10, 1/10]`. -/
+def gbvCounterQ : Fin 2 → Rat
+  | ⟨0, _⟩ => 9 / 10
+  | ⟨1, _⟩ => 1 / 10
+
+private theorem gbvEq3_ex0 : gbvEq3AcceptProb gbvCounterP gbvCounterQ 2 0 = 26 / 27 := by
+  simp only [gbvEq3AcceptProb, gbvCounterP, gbvCounterQ, ratPow, ratMin]
+  have hle : ¬ ((1 : Rat) ≤ (1 / 2) / (9 / 10)) := by grind
+  simp only [hle, ↓reduceIte]
   grind
 
-/-- Theorem 13 (No-H Variant Still Distorted):
-Even if rejected-set skipping (`x_k ∉ H`) is removed from SpecTr-GBV Alg. 1 so duplicate
-drafts are re-tested independently, the `(1, 1)` outcome changes from `(1 - h1)` to
-`(1 - h1)^2` and exact emission probability for token 0 becomes `1829 / 2025 ≠ 9 / 10`
-(exact irreducible target-distribution distortion `13 / 4050 > 0`). -/
-theorem spectr_gbv_alg1_no_H_distortion_counterexample :
-    let p0 : Rat := 1 / 2
-    let p1 : Rat := 1 / 2
-    let q0 : Rat := 9 / 10
-    let q1 : Rat := 1 / 10
-    let h0 : Rat := (q0 * (1 - (1 - p0 / q0) * (1 - p0 / q0))) / (1 - (1 - p0) * (1 - p0))
-    let h1 : Rat := (q1 * (1 - (1 - 1) * (1 - 1))) / (1 - (1 - p1) * (1 - p1))
-    let out0_noH : Rat :=
-      (p0 * p0) * (h0 + (1 - h0) * h0 + (1 - h0) * (1 - h0) * 1) +
-      (p0 * p1) * (h0 + (1 - h0) * (1 - h1) * 1) +
-      (p1 * p0) * ((1 - h1) * (h0 + (1 - h0) * 1)) +
-      (p1 * p1) * ((1 - h1) * (1 - h1) * 1)
-    out0_noH = 1829 / 2025 ∧ out0_noH - q0 = 13 / 4050 ∧ out0_noH ≠ q0 := by
-  dsimp only
-  have hh0 : ((9 : Rat) / 10 * (1 - (1 - (1 / 2) / (9 / 10)) * (1 - (1 / 2) / (9 / 10)))) /
-      (1 - (1 - 1 / 2) * (1 - 1 / 2)) = 26 / 27 := by grind
-  have hh1 : ((1 : Rat) / 10 * (1 - (1 - 1) * (1 - 1))) /
-      (1 - (1 - 1 / 2) * (1 - 1 / 2)) = 2 / 15 := by grind
-  rw [hh0, hh1]
+private theorem gbvEq3_ex1 : gbvEq3AcceptProb gbvCounterP gbvCounterQ 2 1 = 2 / 15 := by
+  simp only [gbvEq3AcceptProb, gbvCounterP, gbvCounterQ, ratPow, ratMin]
+  have hle : (1 : Rat) ≤ (1 / 2) / (1 / 10) := by grind
+  simp only [hle, ↓reduceIte]
   grind
+
+private theorem gbvEq4_ex0 : gbvEq4Residual gbvCounterP gbvCounterQ 2 0 = 1 := by
+  simp only [gbvEq4Residual, gbvEq4UnnormRes, gbvEq3_ex0, gbvEq3_ex1, gbvCounterP, gbvCounterQ, ratPow, ratMax]
+  have h0 : (0 : Rat) ≤ 9 / 10 - (1 - (1 - 1 / 2) * ((1 - 1 / 2) * 1)) * (26 / 27) := by grind
+  have h1 : (0 : Rat) ≤ 1 / 10 - (1 - (1 - 1 / 2) * ((1 - 1 / 2) * 1)) * (2 / 15) := by grind
+  simp only [h0, h1, ↓reduceIte]
+  grind
+
+/-- Theorem 12 (Executable-Interpreter Refutation of SpecTr-GBV Alg. 1, arXiv:2604.25925v1):
+Evaluating the finite probabilistic interpreter `spectrGBVMarginalK2` (with rejected set `H`,
+Eq. (3) acceptance probabilities, early-`break`, and Eq. (4) residual) on `V = 2, K = 2, L = 1`,
+`p = [1/2, 1/2]`, `q = [9/10, 1/10]` yields exact output probability `151 / 162 = 755 / 810 ≠ 9 / 10`
+for token 0, proving an irreducible target-distribution distortion of `13 / 405 > 0`. -/
+theorem spectr_gbv_alg1_target_distortion_counterexample :
+    let out0 := spectrGBVMarginalK2 gbvCounterP gbvCounterQ true 0
+    out0 = 755 / 810 ∧ out0 - gbvCounterQ 0 = 13 / 405 ∧ out0 ≠ gbvCounterQ 0 := by
+  dsimp only
+  simp only [spectrGBVMarginalK2, evalSpecTrGBVLoop, gbvEq3_ex0, gbvEq3_ex1, gbvEq4_ex0,
+    gbvCounterP, gbvCounterQ, List.contains, List.elem, Bool.and_true, Bool.and_false,
+    Bool.false_eq_true, ↓reduceIte, beq_self_eq_true, Fin.reduceBEq]
+  grind
+
+/-- Theorem 13 (Executable-Interpreter Refutation of No-H Variant):
+Evaluating the exact same finite probabilistic interpreter `spectrGBVMarginalK2` with
+`useH = false` (removing `x_k ∉ H` skipping so duplicate drafts are re-tested independently)
+yields `1829 / 2025 ≠ 9 / 10` for token 0, proving an irreducible distortion of `13 / 4050 > 0`. -/
+theorem spectr_gbv_alg1_no_H_distortion_counterexample :
+    let out0_noH := spectrGBVMarginalK2 gbvCounterP gbvCounterQ false 0
+    out0_noH = 1829 / 2025 ∧ out0_noH - gbvCounterQ 0 = 13 / 4050 ∧ out0_noH ≠ gbvCounterQ 0 := by
+  dsimp only
+  simp only [spectrGBVMarginalK2, evalSpecTrGBVLoop, gbvEq3_ex0, gbvEq3_ex1, gbvEq4_ex0,
+    gbvCounterP, gbvCounterQ, Bool.false_and, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true,
+    Fin.reduceBEq]
+  grind
+
+private theorem gbvEq3_eq0 : gbvEq3AcceptProb gbvCounterP gbvCounterP 2 0 = 2 / 3 := by
+  simp only [gbvEq3AcceptProb, gbvCounterP, ratPow, ratMin]
+  have hle : (1 : Rat) ≤ (1 / 2) / (1 / 2) := by grind
+  simp only [hle, ↓reduceIte]
+  grind
+
+private theorem gbvEq3_eq1 : gbvEq3AcceptProb gbvCounterP gbvCounterP 2 1 = 2 / 3 := by
+  simp only [gbvEq3AcceptProb, gbvCounterP, ratPow, ratMin]
+  have hle : (1 : Rat) ≤ (1 / 2) / (1 / 2) := by grind
+  simp only [hle, ↓reduceIte]
+  grind
+
+/-- Exact probability that SpecTr-GBV Algorithm 1 rejects all drafts and enters the Eq. (4)
+    residual sampling branch (`drafts = []`). -/
+def evalSpecTrGBVReachResidual
+    (p q : Fin 2 → Rat) (k : Nat) (useH : Bool)
+    (rejected : List (Fin 2)) (drafts : List (Fin 2)) : Rat :=
+  match drafts with
+  | [] => 1
+  | x :: rest =>
+    if useH && rejected.contains x then
+      evalSpecTrGBVReachResidual p q k useH rejected rest
+    else
+      let h := gbvEq3AcceptProb p q k x
+      let nextRej := if useH then x :: rejected else rejected
+      (1 - h) * evalSpecTrGBVReachResidual p q k useH nextRej rest
+
+/-- Total probability over `(x_1, x_2) ~ p × p` that Algorithm 1 reaches the Eq. (4) residual branch. -/
+def spectrGBVReachResidualK2 (p q : Fin 2 → Rat) (useH : Bool) : Rat :=
+  (p 0 * p 0) * evalSpecTrGBVReachResidual p q 2 useH [] [0, 0] +
+  (p 0 * p 1) * evalSpecTrGBVReachResidual p q 2 useH [] [0, 1] +
+  (p 1 * p 0) * evalSpecTrGBVReachResidual p q 2 useH [] [1, 0] +
+  (p 1 * p 1) * evalSpecTrGBVReachResidual p q 2 useH [] [1, 1]
+
+/-- Theorem 14 (Reachability Proof for the `p = q` Eq. (4) `0/0` Singularity):
+When `p = q = [1/2, 1/2]` and `K = 2`, Eq. (3) yields `h(0) = h(1) = 2/3 < 1` (NOT `1`),
+so the unnormalized Eq. (4) residual denominator vanishes identically (`u(0) + u(1) = 0`,
+making Eq. (4) `0/0`) while Algorithm 1 ACTUALLY REACHES the Eq. (4) residual branch with
+strictly positive probability `2/9` (with `H`) and `1/9` (without `H`). Thus the `p = q`
+`0/0` singularity is a genuinely reachable behavioral failure, not a zero-probability edge case. -/
+theorem spectr_gbv_eq4_p_eq_q_reachable_singularity :
+    gbvEq3AcceptProb gbvCounterP gbvCounterP 2 0 = 2 / 3 ∧
+    gbvEq3AcceptProb gbvCounterP gbvCounterP 2 1 = 2 / 3 ∧
+    gbvEq4UnnormRes gbvCounterP gbvCounterP 2 0 + gbvEq4UnnormRes gbvCounterP gbvCounterP 2 1 = 0 ∧
+    spectrGBVReachResidualK2 gbvCounterP gbvCounterP true = 2 / 9 ∧
+    spectrGBVReachResidualK2 gbvCounterP gbvCounterP false = 1 / 9 := by
+  refine ⟨gbvEq3_eq0, gbvEq3_eq1, ?_, ?_, ?_⟩
+  · simp only [gbvEq4UnnormRes, gbvEq3_eq0, gbvEq3_eq1, gbvCounterP, ratPow, ratMax]
+    have h0 : (0 : Rat) ≤ 1 / 2 - (1 - (1 - 1 / 2) * ((1 - 1 / 2) * 1)) * (2 / 3) := by grind
+    simp only [h0, ↓reduceIte]
+    grind
+  · simp only [spectrGBVReachResidualK2, evalSpecTrGBVReachResidual, gbvEq3_eq0, gbvEq3_eq1,
+      gbvCounterP, List.contains, List.elem, Bool.and_true, Bool.and_false, Bool.false_eq_true,
+      ↓reduceIte, beq_self_eq_true, Fin.reduceBEq]
+    grind
+  · simp only [spectrGBVReachResidualK2, evalSpecTrGBVReachResidual, gbvEq3_eq0, gbvEq3_eq1,
+      gbvCounterP, Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+    grind
 
 end SpecDecodeTreeOTInvariant

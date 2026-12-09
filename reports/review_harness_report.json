@@ -2,23 +2,23 @@
   "all_passed": true,
   "claim_evidence": [
     {
-      "check": "Claim-Evidence: Proof SHA-256 (aece4d7cda0ae58c893b8bc004fa681be86b79aa8cdfb400bedda7e816ad6060)",
+      "check": "Claim-Evidence: Proof SHA-256 (2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443)",
       "pass": true
     },
     {
-      "check": "Claim-Evidence: Lean lines (370)",
+      "check": "Claim-Evidence: Lean lines (494)",
       "pass": true
     },
     {
-      "check": "Claim-Evidence: Lean bytes (18{,}082)",
+      "check": "Claim-Evidence: Lean bytes (24{,}496)",
       "pass": true
     },
     {
-      "check": "Claim-Evidence: Public theorem count (13)",
+      "check": "Claim-Evidence: Public theorem count (14)",
       "pass": true
     },
     {
-      "check": "Claim-Evidence: Definition count (6)",
+      "check": "Claim-Evidence: Definition count (18)",
       "pass": true
     },
     {
@@ -58,7 +58,7 @@
       "pass": true
     },
     {
-      "check": "Lean declaration & line traceability (13 theorems)",
+      "check": "Lean declaration & line traceability (14 theorems)",
       "pass": true,
       "missing": [],
       "wrong_lines": []
@@ -119,7 +119,7 @@
           "Zero secrets/tokens detected": true
         },
         "secret_hits": [],
-        "total_bytes": 435652
+        "total_bytes": 521459
       }
     }
   }

@@ -5,52 +5,58 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24994595.svg)](https://doi.org/10.5281/zenodo.24994595)
 
-Companion formally verified artifact for our preprint refuting Theorem 4.2 of *SpecTr-GBV* (`arXiv:2604.25925v1`) in pure Lean 4.36.0 core and providing zero-sort lossless multi-draft / tree speculative verifiers verified on NVIDIA L4 24GB (`Qwen2.5-0.5B-Instruct` → `Qwen2.5-7B-Instruct`).
+Companion formally verified artifact (`v1.0.2`) refuting Theorem 4.2 of *SpecTr-GBV* (`arXiv:2604.25925v1`, restricted strictly to the printed Algorithm 1 / Eqs. (3)–(4) and stated assumptions) via an executable finite-state probabilistic interpreter in pure Lean 4.36.0 core, together with zero-sort lossless multi-draft verifiers and equal-work CUDA benchmarks.
 
-## Key Machine-Checked Findings
+> **Review Status**: Neither a Zenodo DOI, green CI, nor machine-checked rational lemmas constitute independent peer review. Typed claim-to-evidence anchors live in `reports/claims_manifest.json`.
 
-1. **Formal Refutation (`spectr_gbv_alg1_target_distortion_counterexample`)**:
-   - On `V = 2, K = 2, L = 1`, draft `p = [1/2, 1/2]`, target `q = [9/10, 1/10]`, literal execution of `arXiv:2604.25925v1` Algorithm 1 (with rejected set `H` and early `break`) emits token `0` with exact probability **`755/810 = 151/162 != 9/10`** (`TV = 13/405 ≈ 0.0321`).
-   - Removing `H`-skipping still distorts the target law (`1829/2025 != 9/10`, `TV = 13/4050`).
-   - On a 20×20 rational grid of all `380` distinct `(p0, q0)` pairs, **`380/380` (100%)** are distorted (up to `TV = 11/100 = 0.1100`).
-   - Eq. (4) hits a `0/0` singularity whenever `p == q`.
-   - **Large-vocabulary Zipfian scaling (`V = 1,000, N = 100,000`)**: distortion scales *monotonically upward* with draft count `K ∈ {2, 4, 8}` (`TV = 0.1343 → 0.1893 → 0.2195`, Pearson `Chi2(19) = 7,961.84 → 16,358.40 → 22,241.45`), while Repaired Greedy-OT stays indistinguishable from exact Oracle AR (`Chi2(19) = 8.19–24.82`).
-2. **Constructive Zero-Sort Lossless Replacements (11 Lean 4.36.0 Theorems) & Real L4 Hardware Validation**:
-   - Repaired Greedy-OT (`arXiv:2502.18779v2` + support-collapse repair), Repaired Traversal-WOR telescoping (`arXiv:2505.12398`), and FR-Spec shortlist rare-token recovery (`arXiv:2502.14856`), zero Mathlib, zero `sorry`, standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
-   - Benchmarked on real NVIDIA L4 24GB (`Qwen2.5-0.5B-Instruct` → `Qwen2.5-7B-Instruct`, BF16, 28 layers): `19.14×` batched Zero-Sync CUDA verifier speedup (`B = 8`), `4.29×` real 32K FR-Spec LM-head speedup, verified 28-layer KV-cache parity (`top1_match = True`, exact `0.0` single-step tree KV commit), and up to `2.33×` end-to-end throughput (`39.5 tok/s`).
+## Key Machine-Checked & Empirical Findings (`v1.0.2`)
+
+1. **Executable-Interpreter Formal Refutation (`lean/SpecDecodeTreeOTInvariant.lean`, 14 Theorems, 494 Lines)**:
+   - Encodes an executable finite-state probabilistic interpreter (`evalSpecTrGBVLoop` + `spectrGBVMarginalK2`) of `arXiv:2604.25925v1` Algorithm 1 (with `H`, early `break`, Eqs. (3)–(4), and ordered i.i.d. draws).
+   - On `V = 2, K = 2, L = 1`, `p = [1/2, 1/2]`, `q = [9/10, 1/10]`, proves exact emission **`755/810 = 151/162 != 9/10`** (`TV = 13/405`, Theorem 12) and without `H`: **`1829/2025 != 9/10`** (`TV = 13/4050`, Theorem 13).
+   - **Reachable `p = q` `0/0` singularity (Theorem 14)**: proves that at `p = q = [1/2, 1/2]`, `h(0) = h(1) = 2/3 < 1`, so Eq. (4) is `0/0` AND Algorithm 1 actually enters that `0/0` branch with positive probability **`2/9`** (with `H`) and **`1/9`** (without `H`).
+   - On a 20×20 rational grid (`380` distinct pairs), **`380/380` (100%)** are distorted (up to `TV = 11/100`). On `V = 1,000` Zipfian vocabulary (`N = 100,000`), distortion grows monotonically with `K ∈ {2, 4, 8}` (`TV = 0.1343 → 0.2195`, `Chi2(19) = 7,961.84 → 22,241.45`), while Repaired Greedy-OT stays at the Oracle AR floor (`Chi2(19) ≤ 24.82`).
+2. **Constructive Zero-Sort Replacements (11 Lean Rational Theorems) & Equal-Work CUDA Benchmark**:
+   - Repaired Greedy-OT (`arXiv:2502.18779v2` + support-collapse repair) and Repaired Traversal-WOR telescoping (`arXiv:2505.12398`), zero Mathlib, zero `sorry`, standard axioms only (`Rat` exactness; float32/BF16 numerical edges audited separately across 10 seeds × 50k CUDA draws).
+   - **Equal-Work `[B, L=4, V=151,936]` NVIDIA Tesla T4 CUDA Benchmark (`data/gpu_equal_work_v2.json`, 30 iters)**: ZeroSync Greedy-OT achieves **`1.73×` (`B=1`)** and **`1.84×` (`B=8`)** complete draft+verify speedup over batched Sort-GBV (**`3.17×` verify-only**; `3.50×–6.02×` faster than serial Lazy at `B=8`). CUDA `torch.profiler` verifies `0` explicit Python `.item()`/`.any()` syncs and transparently reveals `1` internal ATen `multinomial` CUDA sync.
 
 ## Quickstart: Drop-In Single-File PyTorch Verifier
 
-`python/zerosort_verifier.py` provides the exact standalone O(V) Repaired Greedy-OT verifier (`greedy_ot_verify_lazy` for `B=1`, `greedy_ot_verify_zerosync` for `B>=4` with zero `.item()` syncs):
+`python/zerosort_verifier.py` enforces an explicit shared-prefix tokenizer contract (`verify_tokenizer_compatibility`), branchless drafting (`torch.where`, zero `if .any()`), and supports `[B, V]` and `[B, L, V]` blocks:
 
 ```python
 import torch
-from python.zerosort_verifier import greedy_ot_draft_root, greedy_ot_verify_zerosync
+from python.zerosort_verifier import (
+    verify_tokenizer_compatibility,
+    greedy_ot_draft_root,
+    greedy_ot_verify_zerosync,
+)
 
-p = torch.softmax(torch.randn(8, 151936), dim=-1)  # draft probs
-q = torch.softmax(torch.randn(8, 152064), dim=-1)  # target probs (auto-aligned!)
-draft_ids, top_mask, p_tail, collapsed = greedy_ot_draft_root(p, k=4)
-branch_idx, emitted_tokens = greedy_ot_verify_zerosync(p, q, draft_ids, top_mask, p_tail, collapsed)
+# Verify shared prefix before right-padding mismatched vocabularies
+verify_tokenizer_compatibility(draft_vocab, target_vocab)
+p = torch.softmax(torch.randn(8, 4, 151936), dim=-1)
+q = torch.softmax(torch.randn(8, 4, 152064), dim=-1)
+draft_ids, top_mask, p_tail, collapsed = greedy_ot_draft_root(p, k=4, validate_inputs=False)
+branch_idx, emitted_tokens = greedy_ot_verify_zerosync(
+    p, q, draft_ids, top_mask, p_tail, collapsed,
+    allow_right_zero_pad=True, validate_inputs=False,
+)
 ```
 
 ## Reproducibility
 
 ```bash
-# 1. Verify Lean 4.36.0 proof directly
-make lean
-
-# 2. Run independent stdlib-only exact rational verifier + Lean axiom & SHA-256 audit
-make verify
-
-# 3. Compile preprint PDF (requires tectonic)
-make pdf
+make lean    # Verify Lean 4.36.0 proof directly (14 theorems, 494 lines)
+make verify  # Independent stdlib-only exact rational verifier + SHA-256 audit
+make pdf     # Compile preprint PDF (requires tectonic)
+python3 scripts/bench_zerosort_verifier.py --vocab 151936 --k 4 --l 4 --warmup 10 --iters 30
 ```
 
 ## Directory Layout
 
-- `lean/SpecDecodeTreeOTInvariant.lean` — Pure Lean 4.36.0 core proof (12 theorems, 344 lines)
-- `lean/lean-toolchain`, `lean/lakefile.toml` — Pinned toolchain (`leanprover/lean4:v4.36.0`)
+- `lean/SpecDecodeTreeOTInvariant.lean` — Pure Lean 4.36.0 core proof (14 public theorems, 494 lines)
+- `python/zerosort_verifier.py` — Standalone PyTorch verifier with tokenizer contract & branchless drafting
+- `scripts/bench_zerosort_verifier.py` — Equal-work `[B, L, V]` verifier benchmark + CUDA `torch.profiler` sync audit
 - `scripts/independent_verify.py` — Zero-dependency stdlib Python rational verifier
-- `scripts/review_harness.py` — Automated claim-evidence, Lean traceability & Zenodo readiness audit
-- `paper/main.tex`, `paper/refs.bib` — Preprint LaTeX source & verified bibliography
-- `reports/verification_report.json`, `reports/prior_art_report.json` — Timestamped Stage 1 & 2 evidence
+- `data/gpu_equal_work_v2.json` — Raw equal-work Tesla T4 CUDA benchmark + 10-seed numerical edge audit
+- `reports/claims_manifest.json` — Typed claim-to-evidence manifest

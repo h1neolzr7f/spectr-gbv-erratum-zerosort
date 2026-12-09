@@ -1,7 +1,7 @@
 {
-  "timestamp_utc": "2026-12-09T05:27:27.355688+00:00",
+  "timestamp_utc": "2026-12-09T06:09:49.328198+00:00",
   "all_checks_passed": true,
-  "elapsed_total_sec": 10.819,
+  "elapsed_total_sec": 4.606,
   "spectr_gbv_refutation": {
     "witness_p": [
       "1/2",
@@ -75,8 +75,8 @@
     "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
     "lean_exit_code": 0,
     "lean_stderr": "",
-    "lean_elapsed_sec": 8.066,
-    "proof_sha256": "aece4d7cda0ae58c893b8bc004fa681be86b79aa8cdfb400bedda7e816ad6060",
+    "lean_elapsed_sec": 1.785,
+    "proof_sha256": "2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443",
     "axioms_used": [
       "Classical.choice",
       "Quot.sound",
@@ -84,10 +84,10 @@
     ],
     "standard_axioms_only": true,
     "static_hygiene": {
-      "lines": 370,
-      "bytes": 18082,
-      "public_theorem_count": 13,
-      "definition_count": 6,
+      "lines": 494,
+      "bytes": 24496,
+      "public_theorem_count": 14,
+      "definition_count": 18,
       "forbidden_tokens": []
     },
     "public_theorems": [
@@ -137,11 +137,15 @@
       },
       {
         "name": "spectr_gbv_alg1_target_distortion_counterexample",
-        "line": 323
+        "line": 413
       },
       {
         "name": "spectr_gbv_alg1_no_H_distortion_counterexample",
-        "line": 349
+        "line": 426
+      },
+      {
+        "name": "spectr_gbv_eq4_p_eq_q_reachable_singularity",
+        "line": 475
       }
     ]
   }

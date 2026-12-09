@@ -1,0 +1,44 @@
+{
+  "schema": "typed_claims_manifest_v1",
+  "repo": "spectr-gbv-erratum-zerosort",
+  "version": "1.0.2",
+  "note": "Every claim is explicitly typed; Zenodo DOI, green CI, and formal arithmetic lemmas are NOT peer review.",
+  "claims": [
+    {
+      "id": "C1_spectr_gbv_alg1_interpreter_refutation",
+      "type": "abstract_model_theorem",
+      "statement": "Executable finite-state probabilistic interpreter of SpecTr-GBV Alg. 1 (arXiv:2604.25925v1, V=2, K=2, L=1, p=[1/2,1/2], q=[9/10,1/10]) emits token 0 with probability 151/162 != 9/10 (TV=13/405 with H) and 1829/2025 != 9/10 (TV=13/4050 without H); at p=q, Eq.(4) 0/0 residual is reached with probability 2/9 (with H) and 1/9 (without H).",
+      "evidence_path": "lean/SpecDecodeTreeOTInvariant.lean",
+      "raw_output_sha256": "2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443",
+      "command": "lean lean/SpecDecodeTreeOTInvariant.lean && python3 scripts/independent_verify.py",
+      "scope_limit": "Applies strictly to printed arXiv:2604.25925v1 Algorithm 1 / Eqs. (3)-(4) under standard i.i.d. ordered verification; pending original author clarification."
+    },
+    {
+      "id": "C2_repaired_verifiers_rational_exactness",
+      "type": "abstract_model_theorem",
+      "statement": "11 constructive Lean 4.36.0 theorems prove exact rational marginal preservation for Repaired Greedy-OT, support-collapse repair, Traversal-WOR telescoping, and FR-Spec shortlist recovery.",
+      "evidence_path": "lean/SpecDecodeTreeOTInvariant.lean",
+      "raw_output_sha256": "2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443",
+      "command": "lean lean/SpecDecodeTreeOTInvariant.lean",
+      "scope_limit": "Exact in rational arithmetic (Rat); PyTorch float32/BF16 execution introduces finite-precision rounding audited separately."
+    },
+    {
+      "id": "C3_equal_work_cuda_verifier_latency",
+      "type": "measured_benchmark",
+      "statement": "On NVIDIA Tesla T4 CUDA (V=151,936, K=4, L=4 equal-work [B,L,V] blocks, 30 iters), ZeroSync Greedy-OT achieves 1.73x (B=1) and 1.84x (B=8) draft+verify speedup over batched Sort-GBV (3.17x verify-only, 6.02x vs serial Lazy at B=8); torch.profiler observes 0 explicit Python syncs and 1 internal ATen multinomial CUDA sync.",
+      "evidence_path": "data/gpu_equal_work_v2.json",
+      "raw_output_sha256": "7b38e9c7498eedcfd3b190d41191fb2b325df9fad518235f49d5171440c9ba25",
+      "command": "python3 scripts/bench_zerosort_verifier.py --vocab 151936 --k 4 --l 4 --warmup 10 --iters 30 --out data/gpu_equal_work_v2.json",
+      "scope_limit": "Isolated verifier microbenchmark; full end-to-end LLM decoding speedups depend on draft acceptance rate and hardware (archived L4 Qwen2.5-0.5B->7B numbers are reported historical measurements)."
+    },
+    {
+      "id": "C4_tokenizer_contract_and_numerical_edges",
+      "type": "code_test",
+      "statement": "python/zerosort_verifier.py enforces shared-prefix tokenizer contracts (rejecting permuted vocabs), eliminates `if flat_col.any()` host syncs, validates domain invariants, and stays within Monte Carlo TV bounds across 10 seeds x 50k draws on 6 edge regimes.",
+      "evidence_path": "python/zerosort_verifier.py",
+      "raw_output_sha256": "7b38e9c7498eedcfd3b190d41191fb2b325df9fad518235f49d5171440c9ba25",
+      "command": "python3 python/zerosort_verifier.py",
+      "scope_limit": "CPU CI tests logic/TV only and does not prove CUDA latency or CUDA synchronization."
+    }
+  ]
+}

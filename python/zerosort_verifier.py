@@ -4,39 +4,124 @@ Companion single-file reference implementation for:
   "A Machine-Checked Refutation of SpecTr-GBV (arXiv:2604.25925) and
    Zero-Sort Lossless Multi-Draft Speculative Verifiers" (Litang Academic Club, 2026).
 
-Zero external dependencies beyond PyTorch (`torch`). Implements the exact O(V)
-algorithms formally verified in `lean/SpecDecodeTreeOTInvariant.lean`:
-  1. `greedy_ot_draft_root`: Deterministic Top-(K-1)(p) via O(V) `topk` + 1 tail draw
-     from p^{\neg T} (with Lean-verified support-collapse handling when tail_mass == 0).
-  2. `greedy_ot_verify_lazy`: Single-request (B=1) exact O(V) lossless verifier
-     (8.47x faster than torch.sort GBV on NVIDIA L4 at V=151,936).
-  3. `greedy_ot_verify_zerosync`: Branchless batched (B>=4) Zero-Sync GPU verifier
-     with ZERO host-device `.item()` synchronization (19.14x faster at B=8 on L4).
-  4. `align_vocab_probs`: Lossless zero-padding alignment when V_draft != V_target
-     (e.g., Qwen2.5-0.5B V=151,936 drafting Qwen2.5-7B V=152,064).
+Zero external dependencies beyond PyTorch (`torch`). Implements the exact-in-rational-model
+O(V) (for fixed K) algorithms formalized in `lean/SpecDecodeTreeOTInvariant.lean`:
+  1. `greedy_ot_draft_root`: Deterministic Top-(K-1)(p) via `topk` + 1 tail draw from p^{\neg T}
+     with branchless `torch.where` support-collapse handling (ZERO `.item()` / `.any()` host syncs).
+  2. `greedy_ot_verify_lazy`: Single-request (1D `[V]` input) Repaired Greedy-OT verifier.
+  3. `greedy_ot_verify_zerosync`: Branchless batched (`[B, V]` or `[B, L, V]`) Repaired Greedy-OT
+     verifier with ZERO explicit Python/host `.item()` or `.any()` control-flow syncs.
+  4. `verify_tokenizer_compatibility` & `align_vocab_probs`: Explicit shared-prefix tokenizer
+     contract (rejects permuted / incompatible vocabularies; supports both V_d < V_t and V_d > V_t).
+
+Numerical precision scope:
+  - The Lean 4 theorems prove exact marginal preservation over the rationals (`Rat`).
+  - This PyTorch implementation operates in `float32` (with `1e-12` collapse / `1e-30` division
+    guards). Support-collapse fallback draws from `q` directly (exact in `Rat`); rare finite-
+    precision residual-underflow fallback (`res_sum <= 1e-12`) is a float32 safety guard.
 
 SPDX-License-Identifier: Apache-2.0
 """
 from __future__ import annotations
 
+from typing import Mapping, Sequence
 import torch
 
 
-def align_vocab_probs(p_draft: torch.Tensor, q_target: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """Align draft and target probability tensors across mismatched vocab sizes losslessly.
+def verify_tokenizer_compatibility(
+    draft_vocab: Mapping[int, str] | Sequence[str],
+    target_vocab: Mapping[int, str] | Sequence[str],
+    *,
+    draft_special_ids: Mapping[str, int | None] | None = None,
+    target_special_ids: Mapping[str, int | None] | None = None,
+) -> dict[str, int | bool]:
+    """Verify that draft and target vocabularies share an identical token-ID prefix and special tokens.
 
-    If V_draft < V_target (e.g., Qwen2.5-0.5B -> 7B), pads `p_draft` on the right with
-    exact zeros so rare/padded target tokens retain exact target marginal probability via
-    the residual distribution.
+    Right zero-padding (`align_vocab_probs`) is ONLY mathematically valid when token IDs
+    `0 .. min(V_d, V_t) - 1` map to identical token strings AND EOS/BOS/PAD IDs agree.
+    Raises `ValueError` on any permuted ID, token mismatch, or special-token mismatch.
     """
+    d_map = draft_vocab if isinstance(draft_vocab, Mapping) else {i: s for i, s in enumerate(draft_vocab)}
+    t_map = target_vocab if isinstance(target_vocab, Mapping) else {i: s for i, s in enumerate(target_vocab)}
+    vd, vt = len(d_map), len(t_map)
+    if vd == 0 or vt == 0:
+        raise ValueError(f"Empty vocabulary is invalid: V_draft={vd}, V_target={vt}")
+    shared = min(vd, vt)
+    for tid in range(shared):
+        if tid not in d_map or tid not in t_map or d_map[tid] != t_map[tid]:
+            raise ValueError(
+                f"Tokenizer ID mismatch at token {tid}: draft={d_map.get(tid)!r} vs target={t_map.get(tid)!r}. "
+                "Right zero-padding requires identical token-ID mapping on [0, min(V_d, V_t))."
+            )
+    if draft_special_ids is not None or target_special_ids is not None:
+        ds = draft_special_ids or {}
+        ts = target_special_ids or {}
+        for key in sorted(set(ds.keys()) | set(ts.keys())):
+            if ds.get(key) != ts.get(key):
+                raise ValueError(
+                    f"Special token mismatch for '{key}': draft={ds.get(key)} vs target={ts.get(key)}"
+                )
+    return {"v_draft": vd, "v_target": vt, "shared_prefix": shared, "compatible": True}
+
+
+def _validate_prob_tensor(probs: torch.Tensor, name: str, *, expected_ndim: int | None = None) -> None:
+    """Validate finite, non-negative, non-empty normalized probability distributions."""
+    if probs.ndim == 0 or probs.shape[-1] == 0:
+        raise ValueError(f"{name} must have non-empty vocabulary dimension, got shape {tuple(probs.shape)}")
+    if expected_ndim is not None and probs.ndim != expected_ndim:
+        raise ValueError(f"{name} expected {expected_ndim}D tensor, got shape {tuple(probs.shape)}")
+    if not torch.isfinite(probs).all():
+        raise ValueError(f"{name} contains NaN or Inf values")
+    if (probs < -1e-7).any():
+        raise ValueError(f"{name} contains negative probabilities")
+    sums = probs.float().sum(dim=-1)
+    if ((sums - 1.0).abs() > 1e-3).any():
+        raise ValueError(
+            f"{name} rows must sum to 1.0 (tol 1e-3); got min={float(sums.min()):.6f}, max={float(sums.max()):.6f}"
+        )
+
+
+def align_vocab_probs(
+    p_draft: torch.Tensor,
+    q_target: torch.Tensor,
+    *,
+    allow_right_zero_pad: bool = False,
+    valid_target_mask: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Align draft and target probability tensors across vocab sizes.
+
+    When `V_draft != V_target`, callers MUST explicitly pass `allow_right_zero_pad=True`
+    after confirming via `verify_tokenizer_compatibility` that `[0, min(V_d, V_t))` share
+    identical token-ID semantics (e.g., Qwen2.5-0.5B V=151,936 -> Qwen2.5-7B V=152,064).
+    Optional `valid_target_mask` (bool `[..., V_max]`) zeroes any padded/disallowed target
+    slots and renormalizes `q_target` cleanly.
+    """
+    if p_draft.shape[:-1] != q_target.shape[:-1]:
+        raise ValueError(
+            f"Leading shape mismatch between p_draft {tuple(p_draft.shape)} and q_target {tuple(q_target.shape)}"
+        )
     vd, vt = p_draft.shape[-1], q_target.shape[-1]
-    if vd == vt:
-        return p_draft, q_target
+    if vd == 0 or vt == 0:
+        raise ValueError(f"Vocab size must be positive, got V_draft={vd}, V_target={vt}")
+    if vd != vt and not allow_right_zero_pad:
+        raise ValueError(
+            f"Vocab size mismatch V_draft={vd} != V_target={vt}. Verify shared tokenizer IDs with "
+            "verify_tokenizer_compatibility() and pass allow_right_zero_pad=True explicitly."
+        )
     if vd < vt:
         pad = torch.zeros(*p_draft.shape[:-1], vt - vd, dtype=p_draft.dtype, device=p_draft.device)
-        return torch.cat([p_draft, pad], dim=-1), q_target
-    pad = torch.zeros(*q_target.shape[:-1], vd - vt, dtype=q_target.dtype, device=q_target.device)
-    return p_draft, torch.cat([q_target, pad], dim=-1)
+        p_out, q_out = torch.cat([p_draft, pad], dim=-1), q_target
+    elif vd > vt:
+        pad = torch.zeros(*q_target.shape[:-1], vd - vt, dtype=q_target.dtype, device=q_target.device)
+        p_out, q_out = p_draft, torch.cat([q_target, pad], dim=-1)
+    else:
+        p_out, q_out = p_draft, q_target
+
+    if valid_target_mask is not None:
+        q_masked = q_out.masked_fill(~valid_target_mask, 0.0)
+        q_sum = q_masked.sum(dim=-1, keepdim=True)
+        q_out = torch.where(q_sum > 1e-12, q_masked / torch.clamp(q_sum, min=1e-30), q_out)
+    return p_out, q_out
 
 
 @torch.no_grad()
@@ -45,12 +130,15 @@ def greedy_ot_draft_root(
     k: int,
     *,
     generator: torch.Generator | None = None,
+    validate_inputs: bool = True,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Draft K multi-draft root candidates via O(V) Repaired Greedy-OT (zero full-vocab sort).
+    """Draft K multi-draft candidates via fixed-K O(V) Repaired Greedy-OT (branchless, zero host sync).
 
     Args:
         p_draft: [..., V] normalized draft probability distribution(s) (float32).
-        k: Number of root candidates (K >= 2).
+        k: Number of candidates (`2 <= k <= V + 1`; deterministic set has size `k - 1 <= V`).
+        validate_inputs: Validate finite normalized probs (disable in GPU hot-loops after softmax
+            to eliminate validation-side host syncs).
     Returns:
         draft_ids: [..., K] int64 token IDs (first K-1 deterministic Top-(K-1), last 1 tail).
         top_mask:  [..., V] bool mask of the deterministic set T.
@@ -59,9 +147,16 @@ def greedy_ot_draft_root(
     """
     if k < 2:
         raise ValueError(f"Greedy-OT requires k >= 2, got {k}")
+    if p_draft.ndim == 0 or p_draft.shape[-1] == 0:
+        raise ValueError(f"p_draft must have non-empty vocab dim, got shape {tuple(p_draft.shape)}")
+    v = p_draft.shape[-1]
+    if k - 1 > v:
+        raise ValueError(f"Greedy-OT requires k - 1 <= V, got k={k}, V={v}")
+    if validate_inputs:
+        _validate_prob_tensor(p_draft, "p_draft")
+
     p = p_draft.float()
     lead = p.shape[:-1]
-    v = p.shape[-1]
     top_ids = torch.topk(p, k=k - 1, dim=-1).indices  # [..., K-1]
 
     top_mask = torch.zeros(*lead, v, dtype=torch.bool, device=p.device)
@@ -74,12 +169,12 @@ def greedy_ot_draft_root(
     safe_denom = torch.where(tail_mass > 1e-12, tail_mass, torch.ones_like(tail_mass))
     p_tail = torch.where(tail_mass > 1e-12, p_outside / safe_denom, torch.zeros_like(p_outside))
 
-    # Draw K-th candidate from p_tail (when collapsed, fallback index 0 is unused by verifier)
+    # Branchless fallback one-hot for collapsed rows (NO `if flat_col.any()` CUDA host sync!)
     flat_ptail = p_tail.reshape(-1, v)
     flat_col = collapsed.reshape(-1)
-    safe_multinom = flat_ptail.clone()
-    if flat_col.any():
-        safe_multinom[flat_col, 0] = 1.0
+    fallback_one_hot = torch.zeros_like(flat_ptail)
+    fallback_one_hot[:, 0] = 1.0
+    safe_multinom = torch.where(flat_col.unsqueeze(-1), fallback_one_hot, flat_ptail)
     x_k = torch.multinomial(safe_multinom, num_samples=1, generator=generator).reshape(*lead, 1)
     draft_ids = torch.cat([top_ids, x_k], dim=-1)
     return draft_ids, top_mask, p_tail, collapsed
@@ -95,14 +190,33 @@ def greedy_ot_verify_lazy(
     collapsed: torch.Tensor,
     *,
     generator: torch.Generator | None = None,
+    allow_right_zero_pad: bool = False,
+    validate_inputs: bool = True,
 ) -> tuple[int, int]:
-    """Single-request (B=1) exact O(V) Repaired Greedy-OT verifier (Theorem 3.1).
+    """Single-request (unbatched 1D `[V]` input) Repaired Greedy-OT verifier.
 
+    Args:
+        p_draft:   [V_d] float32 draft probabilities (1D).
+        q_target:  [V_t] float32 target probabilities (1D).
+        draft_ids: [K] int64 drafted candidates from `greedy_ot_draft_root`.
+        top_mask:  [V_d] bool mask of Top-(K-1).
+        p_tail:    [V_d] float32 normalized tail distribution.
+        collapsed: [] 0D bool scalar tensor.
     Returns:
         (accepted_branch_idx, emitted_token_id)
         where `accepted_branch_idx in [0..K-1]` if a draft was accepted, or `-1` on fallback.
     """
-    p, q = align_vocab_probs(p_draft.float(), q_target.float())
+    if validate_inputs:
+        _validate_prob_tensor(p_draft, "p_draft", expected_ndim=1)
+        _validate_prob_tensor(q_target, "q_target", expected_ndim=1)
+        if draft_ids.ndim != 1 or draft_ids.shape[0] < 2:
+            raise ValueError(f"draft_ids must be 1D with K >= 2, got shape {tuple(draft_ids.shape)}")
+        if top_mask.shape != p_draft.shape or p_tail.shape != p_draft.shape:
+            raise ValueError("top_mask and p_tail must match p_draft shape")
+        if collapsed.ndim != 0:
+            raise ValueError(f"collapsed must be 0D bool scalar for lazy verifier, got shape {tuple(collapsed.shape)}")
+
+    p, q = align_vocab_probs(p_draft.float(), q_target.float(), allow_right_zero_pad=allow_right_zero_pad)
     v = q.shape[-1]
     if top_mask.shape[-1] < v:
         pad_b = torch.zeros(v - top_mask.shape[-1], dtype=torch.bool, device=q.device)
@@ -130,7 +244,7 @@ def greedy_ot_verify_lazy(
     if u < acc_prob:
         return k - 1, xk
 
-    # Exact O(V) residual: q(x) for x in T; max(0, q(x) - p_tail(x)) for x not in T
+    # Residual: q(x) for x in T; max(0, q(x) - p_tail(x)) for x not in T
     res = torch.where(top_mask, q, torch.clamp(q - p_tail, min=0.0))
     res_sum = res.sum()
     if float(res_sum.item()) <= 1e-12:
@@ -153,88 +267,145 @@ def greedy_ot_verify_zerosync(
     collapsed: torch.Tensor,
     *,
     generator: torch.Generator | None = None,
+    allow_right_zero_pad: bool = False,
+    validate_inputs: bool = True,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Branchless batched [B, V] Zero-Sync Repaired Greedy-OT verifier (ZERO `.item()` syncs!).
+    """Branchless batched `[..., V]` (2D `[B, V]` or 3D `[B, L, V]`) Repaired Greedy-OT verifier.
 
-    Args:
-        p_draft:   [B, V_d] float32 draft probabilities.
-        q_target:  [B, V_t] float32 target probabilities.
-        draft_ids: [B, K] int64 drafted root candidates.
-        top_mask:  [B, V_d] bool deterministic Top-(K-1) mask.
-        p_tail:    [B, V_d] float32 normalized tail distribution.
-        collapsed: [B] bool support-collapse flags.
-    Returns:
-        branch_idx: [B] int64 accepted branch in [0..K-1], or -1 if residual fallback outside T.
-        emitted_id: [B] int64 exact lossless token distributed strictly as `q_target`.
+    Contains ZERO explicit `.item()` or `.any()` Python host-sync calls when `validate_inputs=False`
+    (callers on CUDA hot-paths should validate upstream or rely on `torch.softmax` outputs).
     """
-    p, q = align_vocab_probs(p_draft.float(), q_target.float())
-    b, v = q.shape
+    if p_draft.ndim < 2 or q_target.ndim != p_draft.ndim:
+        raise ValueError(
+            f"Zero-Sync verifier expects >=2D tensors with matching ndim, got {tuple(p_draft.shape)} and {tuple(q_target.shape)}"
+        )
+    if validate_inputs:
+        _validate_prob_tensor(p_draft, "p_draft")
+        _validate_prob_tensor(q_target, "q_target")
+        if top_mask.shape != p_draft.shape or p_tail.shape != p_draft.shape:
+            raise ValueError("top_mask and p_tail must match p_draft shape")
+        if draft_ids.shape[:-1] != p_draft.shape[:-1] or draft_ids.shape[-1] < 2:
+            raise ValueError(f"draft_ids shape {tuple(draft_ids.shape)} incompatible with p_draft {tuple(p_draft.shape)}")
+        if collapsed.shape != p_draft.shape[:-1]:
+            raise ValueError(f"collapsed shape {tuple(collapsed.shape)} incompatible with p_draft {tuple(p_draft.shape)}")
+
+    p, q = align_vocab_probs(p_draft.float(), q_target.float(), allow_right_zero_pad=allow_right_zero_pad)
+    lead = q.shape[:-1]
+    v = q.shape[-1]
     k = draft_ids.shape[-1]
+
     if top_mask.shape[-1] < v:
-        pad_b = torch.zeros(b, v - top_mask.shape[-1], dtype=torch.bool, device=q.device)
+        pad_b = torch.zeros(*lead, v - top_mask.shape[-1], dtype=torch.bool, device=q.device)
         top_mask = torch.cat([top_mask, pad_b], dim=-1)
-        pad_f = torch.zeros(b, v - p_tail.shape[-1], dtype=torch.float32, device=q.device)
+        pad_f = torch.zeros(*lead, v - p_tail.shape[-1], dtype=torch.float32, device=q.device)
         p_tail = torch.cat([p_tail, pad_f], dim=-1)
 
-    top_ids = draft_ids[:, :-1]  # [B, K-1]
-    xk = draft_ids[:, -1]        # [B]
-    row = torch.arange(b, device=q.device)
+    flat_q = q.reshape(-1, v)
+    flat_mask = top_mask.reshape(-1, v)
+    flat_ptail = p_tail.reshape(-1, v)
+    flat_ids = draft_ids.reshape(-1, k)
+    flat_col = collapsed.reshape(-1)
+    n_rows = flat_q.shape[0]
 
-    pt_xk = p_tail[row, xk]
-    q_xk = q[row, xk]
-    acc_prob = torch.where(pt_xk > 0.0, torch.clamp(q_xk / torch.clamp(pt_xk, min=1e-30), max=1.0), torch.zeros_like(q_xk))
-    u = torch.rand(b, device=q.device, generator=generator)
-    accept_xk = (~collapsed) & (u < acc_prob)
+    top_ids = flat_ids[:, :-1]  # [N, K-1]
+    xk = flat_ids[:, -1]        # [N]
+    row = torch.arange(n_rows, device=q.device)
 
-    # Exact O(V) residual (branchlessly switches to q on support collapse!)
-    res_raw = torch.where(top_mask, q, torch.clamp(q - p_tail, min=0.0))
-    res = torch.where(collapsed.unsqueeze(-1), q, res_raw)
+    pt_xk = flat_ptail[row, xk]
+    q_xk = flat_q[row, xk]
+    acc_prob = torch.where(
+        pt_xk > 0.0,
+        torch.clamp(q_xk / torch.clamp(pt_xk, min=1e-30), max=1.0),
+        torch.zeros_like(q_xk),
+    )
+    u = torch.rand(n_rows, device=q.device, generator=generator)
+    accept_xk = (~flat_col) & (u < acc_prob)
+
+    res_raw = torch.where(flat_mask, flat_q, torch.clamp(flat_q - flat_ptail, min=0.0))
+    res = torch.where(flat_col.unsqueeze(-1), flat_q, res_raw)
     res_sum = res.sum(dim=-1, keepdim=True)
-    res_probs = torch.where(res_sum > 1e-12, res / torch.clamp(res_sum, min=1e-30), q)
+    res_probs = torch.where(res_sum > 1e-12, res / torch.clamp(res_sum, min=1e-30), flat_q)
     y_res = torch.multinomial(res_probs, num_samples=1, generator=generator).squeeze(-1)
 
-    emitted_id = torch.where(accept_xk, xk, y_res)
+    emitted_flat = torch.where(accept_xk, xk, y_res)
 
-    # Branchless lookup of emitted_id inside top_ids [B, K-1]
-    eq_top = top_ids == emitted_id.unsqueeze(-1)  # [B, K-1]
+    eq_top = top_ids == emitted_flat.unsqueeze(-1)  # [N, K-1]
     in_top = eq_top.any(dim=-1)
     top_pos = eq_top.to(torch.int64).argmax(dim=-1)
-    branch_idx = torch.where(
+    branch_flat = torch.where(
         accept_xk,
-        torch.full((b,), k - 1, dtype=torch.int64, device=q.device),
-        torch.where(in_top, top_pos, torch.full((b,), -1, dtype=torch.int64, device=q.device)),
+        torch.full((n_rows,), k - 1, dtype=torch.int64, device=q.device),
+        torch.where(in_top, top_pos, torch.full((n_rows,), -1, dtype=torch.int64, device=q.device)),
     )
-    return branch_idx, emitted_id
+    return branch_flat.reshape(*lead), emitted_flat.reshape(*lead)
 
 
 if __name__ == "__main__":
-    # Self-test: Zero-Sync verification (prohibits .item()) + empirical TV == Monte Carlo floor
+    # 1. Zero explicit Python host-sync check across BOTH draft_root AND verify_zerosync
     torch.manual_seed(20261209)
-    B, V, K = 8, 256, 4
-    p = torch.softmax(torch.randn(B, V), dim=-1)
-    q = torch.softmax(torch.randn(B, V), dim=-1)
-    draft_ids, top_mask, p_tail, collapsed = greedy_ot_draft_root(p, K)
+    B, L, V, K = 8, 4, 256, 4
+    p = torch.softmax(torch.randn(B, L, V), dim=-1)
+    q = torch.softmax(torch.randn(B, L, V), dim=-1)
 
     orig_item = torch.Tensor.item
-    def _forbid_item(self):
-        raise RuntimeError("Forbidden host-device .item() sync in Zero-Sync path!")
-    torch.Tensor.item = _forbid_item
+    orig_bool = torch.Tensor.__bool__
+    def _forbid_sync(self, *a, **kw):
+        raise RuntimeError("Forbidden explicit host-device sync (.item() / bool(Tensor)) in Zero-Sync path!")
+    torch.Tensor.item = _forbid_sync
+    torch.Tensor.__bool__ = _forbid_sync
     try:
-        br, tok = greedy_ot_verify_zerosync(p, q, draft_ids, top_mask, p_tail, collapsed)
+        draft_ids, top_mask, p_tail, collapsed = greedy_ot_draft_root(p, K, validate_inputs=False)
+        br, tok = greedy_ot_verify_zerosync(
+            p, q, draft_ids, top_mask, p_tail, collapsed, validate_inputs=False
+        )
     finally:
         torch.Tensor.item = orig_item
+        torch.Tensor.__bool__ = orig_bool
 
-    assert br.shape == (B,) and tok.shape == (B,)
+    if br.shape != (B, L) or tok.shape != (B, L):
+        raise RuntimeError(f"Unexpected block output shapes: {br.shape}, {tok.shape}")
 
-    # Empirical exactness check across mismatched vocab V_d=12 -> V_t=16 (N=30,000)
-    p1 = torch.softmax(torch.randn(12), dim=-1)
-    q1 = torch.softmax(torch.randn(16), dim=-1)
-    n_mc = 30000
-    d_mc, m_mc, pt_mc, c_mc = greedy_ot_draft_root(p1.unsqueeze(0).expand(n_mc, -1), k=4)
-    _, tok_mc = greedy_ot_verify_zerosync(
-        p1.unsqueeze(0).expand(n_mc, -1), q1.unsqueeze(0).expand(n_mc, -1), d_mc, m_mc, pt_mc, c_mc
-    )
-    emp = torch.bincount(tok_mc, minlength=16).float() / float(n_mc)
-    tv = 0.5 * (emp - q1).abs().sum().item()
-    assert tv < 0.015, f"Empirical TV exceeded Monte Carlo floor: {tv}"
-    print(f"Zero-Sync self-test PASSED: B={B}, V={V}, K={K}, 0 host syncs, V_d=12->V_t=16 TV={tv:.5f}")
+    # 2. Tokenizer compatibility checks (valid prefix vs permuted equal-length vs special mismatch)
+    v_small = [f"tok_{i}" for i in range(12)]
+    v_large = [f"tok_{i}" for i in range(16)]
+    v_perm = [f"tok_{i}" for i in reversed(range(12))]
+    verify_tokenizer_compatibility(v_small, v_large, draft_special_ids={"eos": 0}, target_special_ids={"eos": 0})
+    for bad_fn in (
+        lambda: verify_tokenizer_compatibility(v_small, v_perm),
+        lambda: verify_tokenizer_compatibility(v_small, v_large, draft_special_ids={"eos": 0}, target_special_ids={"eos": 1}),
+        lambda: align_vocab_probs(torch.softmax(torch.randn(12), -1), torch.softmax(torch.randn(16), -1)),
+        lambda: greedy_ot_draft_root(torch.tensor([0.5, 0.5]), k=4),
+        lambda: greedy_ot_draft_root(torch.tensor([float("nan"), 1.0]), k=2),
+        lambda: greedy_ot_draft_root(torch.tensor([-0.1, 1.1]), k=2),
+        lambda: greedy_ot_verify_lazy(p[0], q[0], draft_ids[0], top_mask[0], p_tail[0], collapsed[0]),
+    ):
+        try:
+            bad_fn()
+        except ValueError:
+            continue
+        raise RuntimeError("Expected ValueError on malformed/incompatible input!")
+
+    # 3. Calibrated multi-pair empirical TV checks:
+    #    (a) V_d=12 -> V_t=16, (b) V_d=16 -> V_t=12, (c) exact support collapse, (d) small residual
+    n_mc = 40000
+    cases = [
+        ("V12->V16", torch.softmax(torch.randn(12), -1), torch.softmax(torch.randn(16), -1), 4, True),
+        ("V16->V12", torch.softmax(torch.randn(16), -1), torch.softmax(torch.randn(12), -1), 4, True),
+        ("support_collapse", torch.tensor([0.6, 0.4, 0.0, 0.0, 0.0, 0.0]), torch.tensor([0.1, 0.2, 0.3, 0.2, 0.1, 0.1]), 3, False),
+        ("tiny_residual", torch.tensor([0.999999, 1e-6, 0.0, 0.0]), torch.tensor([0.999998, 1e-6, 1e-6, 0.0]), 2, False),
+    ]
+    tvs = {}
+    for cname, pc, qc, kc, allow_pad in cases:
+        v_max = max(pc.shape[-1], qc.shape[-1])
+        d_mc, m_mc, pt_mc, c_mc = greedy_ot_draft_root(pc.unsqueeze(0).expand(n_mc, -1), k=kc)
+        _, tok_mc = greedy_ot_verify_zerosync(
+            pc.unsqueeze(0).expand(n_mc, -1), qc.unsqueeze(0).expand(n_mc, -1),
+            d_mc, m_mc, pt_mc, c_mc, allow_right_zero_pad=allow_pad,
+        )
+        emp = torch.bincount(tok_mc, minlength=v_max).float() / float(n_mc)
+        _, q_aligned = align_vocab_probs(pc, qc, allow_right_zero_pad=allow_pad)
+        tv = 0.5 * float((emp - q_aligned).abs().sum().item())
+        tvs[cname] = round(tv, 5)
+        if tv >= 0.015:
+            raise RuntimeError(f"Case {cname} exceeded TV floor: {tv}")
+    print(f"Zero-Sync self-test PASSED: B={B}, L={L}, V={V}, K={K}, 0 explicit syncs, TVs={tvs}")
