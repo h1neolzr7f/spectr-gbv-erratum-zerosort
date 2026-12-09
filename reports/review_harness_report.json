@@ -2,19 +2,19 @@
   "all_passed": true,
   "claim_evidence": [
     {
-      "check": "Claim-Evidence: Proof SHA-256 (ef288257796ebb859405f4a16fa4548b90de1eb24238eaa183b2251ef5a0abd7)",
+      "check": "Claim-Evidence: Proof SHA-256 (aece4d7cda0ae58c893b8bc004fa681be86b79aa8cdfb400bedda7e816ad6060)",
       "pass": true
     },
     {
-      "check": "Claim-Evidence: Lean lines (344)",
+      "check": "Claim-Evidence: Lean lines (370)",
       "pass": true
     },
     {
-      "check": "Claim-Evidence: Lean bytes (16{,}736)",
+      "check": "Claim-Evidence: Lean bytes (18{,}082)",
       "pass": true
     },
     {
-      "check": "Claim-Evidence: Public theorem count (12)",
+      "check": "Claim-Evidence: Public theorem count (13)",
       "pass": true
     },
     {
@@ -58,7 +58,7 @@
       "pass": true
     },
     {
-      "check": "Lean declaration & line traceability (12 theorems)",
+      "check": "Lean declaration & line traceability (13 theorems)",
       "pass": true,
       "missing": [],
       "wrong_lines": []
@@ -79,7 +79,7 @@
     }
   ],
   "zenodo_readiness": {
-    "score": 100.0,
+    "score": 95.0,
     "badge": "READY",
     "dimensions": {
       "metadata_40pct": {
@@ -93,12 +93,12 @@
         }
       },
       "structure_25pct": {
-        "score": 100.0,
+        "score": 80.0,
         "checks": {
           "README entry point clear": true,
           "Ordered scripts/ present": true,
           "Separated lean/ & paper/ & reports/": true,
-          "No junk files": true,
+          "No junk files": false,
           ".gitignore present": true
         }
       },
@@ -119,7 +119,7 @@
           "Zero secrets/tokens detected": true
         },
         "secret_hits": [],
-        "total_bytes": 450081
+        "total_bytes": 479958
       }
     }
   }

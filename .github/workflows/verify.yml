@@ -36,5 +36,8 @@ jobs:
       - name: Install CPU PyTorch
         run: pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
 
-      - name: Run Zero-Sync Verifier Self-Test (0 host .item() syncs)
+      - name: Run Zero-Sync Verifier Self-Test (0 host .item() syncs + empirical TV)
         run: PYTHONDONTWRITEBYTECODE=1 python3 python/zerosort_verifier.py
+
+      - name: Run Standalone Verifier Benchmark Smoke Test
+        run: PYTHONDONTWRITEBYTECODE=1 python3 scripts/bench_zerosort_verifier.py --vocab 4096 --iters 2

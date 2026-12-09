@@ -225,4 +225,16 @@ if __name__ == "__main__":
         torch.Tensor.item = orig_item
 
     assert br.shape == (B,) and tok.shape == (B,)
-    print(f"Zero-Sync self-test PASSED: B={B}, V={V}, K={K}, 0 host syncs, branches={br.tolist()}")
+
+    # Empirical exactness check across mismatched vocab V_d=12 -> V_t=16 (N=30,000)
+    p1 = torch.softmax(torch.randn(12), dim=-1)
+    q1 = torch.softmax(torch.randn(16), dim=-1)
+    n_mc = 30000
+    d_mc, m_mc, pt_mc, c_mc = greedy_ot_draft_root(p1.unsqueeze(0).expand(n_mc, -1), k=4)
+    _, tok_mc = greedy_ot_verify_zerosync(
+        p1.unsqueeze(0).expand(n_mc, -1), q1.unsqueeze(0).expand(n_mc, -1), d_mc, m_mc, pt_mc, c_mc
+    )
+    emp = torch.bincount(tok_mc, minlength=16).float() / float(n_mc)
+    tv = 0.5 * (emp - q1).abs().sum().item()
+    assert tv < 0.015, f"Empirical TV exceeded Monte Carlo floor: {tv}"
+    print(f"Zero-Sync self-test PASSED: B={B}, V={V}, K={K}, 0 host syncs, V_d=12->V_t=16 TV={tv:.5f}")

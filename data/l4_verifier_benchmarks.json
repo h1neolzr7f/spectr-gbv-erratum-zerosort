@@ -1,0 +1,43 @@
+{
+  "hardware": "NVIDIA L4 24GB (BF16, PyTorch CUDA)",
+  "models": {
+    "draft": "Qwen/Qwen2.5-0.5B-Instruct (V=151936, 24 layers)",
+    "target": "Qwen/Qwen2.5-7B-Instruct (V=152064, 28 layers)"
+  },
+  "isolated_cuda_verifier": {
+    "vocab_size": 151936,
+    "k": 4,
+    "l": 4,
+    "b1_ms": {
+      "sort_gbv_iid": 6.11,
+      "lazy_zerosort_got": 0.72,
+      "batched_zerosync_got": 3.05
+    },
+    "b8_batch_ms": {
+      "sort_gbv_iid": 48.69,
+      "lazy_zerosort_got": 5.67,
+      "batched_zerosync_got": 2.54
+    }
+  },
+  "frspec_shortlist_cuda": {
+    "shortlist_size": 32768,
+    "full_vocab_size": 151936,
+    "flop_reduction_pct": 78.43,
+    "lm_head_full_ms": 1.1118,
+    "lm_head_short_ms": 0.2591,
+    "lm_head_speedup": 4.29
+  },
+  "e2e_l4_k3_l5": {
+    "code_T06": {"ar": 16.9, "sd_k1": 37.0, "old_gbv_k3": 39.3, "zerosort_got": 39.5, "avg_tok_per_step": 5.05, "verify_old_ms": 9.3, "verify_new_ms": 1.78},
+    "math_T06": {"ar": 16.9, "sd_k1": 36.2, "old_gbv_k3": 33.6, "zerosort_got": 34.7, "avg_tok_per_step": 4.35, "verify_old_ms": 8.0, "verify_new_ms": 1.76},
+    "chat_T07": {"ar": 17.0, "sd_k1": 30.4, "old_gbv_k3": 26.7, "zerosort_got": 28.6, "avg_tok_per_step": 3.56, "verify_old_ms": 8.0, "verify_new_ms": 1.81},
+    "creative_T10": {"ar": 17.0, "sd_k1": 21.0, "old_gbv_k3": 25.1, "zerosort_got": 21.9, "avg_tok_per_step": 2.67, "verify_old_ms": 7.8, "verify_new_ms": 1.70}
+  },
+  "kv_cache_parity": {
+    "single_step_24L_0p5B_4d_tree_max_abs_diff": 0.0,
+    "multi_step_28L_7B_bf16_root_branches_next_tv": 0.002849,
+    "multi_step_28L_7B_bf16_multi_level_got_next_tv": 0.01232,
+    "multi_step_28L_7B_bf16_multi_level_wor_next_tv": 0.000216,
+    "multi_step_28L_7B_all_modes_top1_match": true
+  }
+}

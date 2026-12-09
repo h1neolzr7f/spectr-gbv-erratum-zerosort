@@ -341,4 +341,30 @@ theorem spectr_gbv_alg1_target_distortion_counterexample :
   rw [hh0, hh1]
   grind
 
+/-- Theorem 13 (No-H Variant Still Distorted):
+Even if rejected-set skipping (`x_k ∉ H`) is removed from SpecTr-GBV Alg. 1 so duplicate
+drafts are re-tested independently, the `(1, 1)` outcome changes from `(1 - h1)` to
+`(1 - h1)^2` and exact emission probability for token 0 becomes `1829 / 2025 ≠ 9 / 10`
+(exact irreducible target-distribution distortion `13 / 4050 > 0`). -/
+theorem spectr_gbv_alg1_no_H_distortion_counterexample :
+    let p0 : Rat := 1 / 2
+    let p1 : Rat := 1 / 2
+    let q0 : Rat := 9 / 10
+    let q1 : Rat := 1 / 10
+    let h0 : Rat := (q0 * (1 - (1 - p0 / q0) * (1 - p0 / q0))) / (1 - (1 - p0) * (1 - p0))
+    let h1 : Rat := (q1 * (1 - (1 - 1) * (1 - 1))) / (1 - (1 - p1) * (1 - p1))
+    let out0_noH : Rat :=
+      (p0 * p0) * (h0 + (1 - h0) * h0 + (1 - h0) * (1 - h0) * 1) +
+      (p0 * p1) * (h0 + (1 - h0) * (1 - h1) * 1) +
+      (p1 * p0) * ((1 - h1) * (h0 + (1 - h0) * 1)) +
+      (p1 * p1) * ((1 - h1) * (1 - h1) * 1)
+    out0_noH = 1829 / 2025 ∧ out0_noH - q0 = 13 / 4050 ∧ out0_noH ≠ q0 := by
+  dsimp only
+  have hh0 : ((9 : Rat) / 10 * (1 - (1 - (1 / 2) / (9 / 10)) * (1 - (1 / 2) / (9 / 10)))) /
+      (1 - (1 - 1 / 2) * (1 - 1 / 2)) = 26 / 27 := by grind
+  have hh1 : ((1 : Rat) / 10 * (1 - (1 - 1) * (1 - 1))) /
+      (1 - (1 - 1 / 2) * (1 - 1 / 2)) = 2 / 15 := by grind
+  rw [hh0, hh1]
+  grind
+
 end SpecDecodeTreeOTInvariant

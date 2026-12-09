@@ -17,6 +17,7 @@ import numpy as np
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERIF_PATH = os.path.join(REPO_ROOT, "reports", "verification_report.json")
+L4_BENCH_PATH = os.path.join(REPO_ROOT, "data", "l4_verifier_benchmarks.json")
 FIG_DIR = os.path.join(REPO_ROOT, "paper", "figures")
 
 
@@ -105,10 +106,13 @@ def make_fig1(verif: dict) -> str:
     return out
 
 
-def make_fig2() -> str:
+def make_fig2(l4: dict) -> str:
+    iv = l4["isolated_cuda_verifier"]
     labels = ["Sort-GBV\n(torch.sort)", "Lazy GOT\n(.item)", "Zero-Sync GOT\n(0 syncs)"]
-    b1_ms = [6.11, 0.72, 3.05]
-    b8_ms = [48.69, 5.67, 2.54]
+    b1_ms = [iv["b1_ms"]["sort_gbv_iid"], iv["b1_ms"]["lazy_zerosort_got"], iv["b1_ms"]["batched_zerosync_got"]]
+    b8_ms = [iv["b8_batch_ms"]["sort_gbv_iid"], iv["b8_batch_ms"]["lazy_zerosort_got"], iv["b8_batch_ms"]["batched_zerosync_got"]]
+    b1_tags = [f"{b1_ms[0]/v:.2f}×" + (" faster" if i == 1 else "") for i, v in enumerate(b1_ms)]
+    b8_tags = [f"{b8_ms[0]/v:.2f}×" + (" faster" if i == 2 else "") for i, v in enumerate(b8_ms)]
     colors = ["#7F8C8D", "#2E86C1", "#1B8A5A"]
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.55), dpi=300)
@@ -119,18 +123,18 @@ def make_fig2() -> str:
     ax1.set_ylabel("Latency (ms / step)")
     ax1.set_ylim(0, 7.8)
     ax1.set_title("(a) Single-Request (B = 1)", pad=8)
-    for bar, v, tag in zip(bars1, b1_ms, ["1.00×", "8.47× faster", "2.00×"]):
+    for bar, v, tag in zip(bars1, b1_ms, b1_tags):
         ax1.text(bar.get_x() + bar.get_width() / 2, v + 0.20, f"{v:.2f} ms\n({tag})",
-                 ha="center", va="bottom", fontsize=7.9, fontweight="bold" if v == 0.72 else "normal")
+                 ha="center", va="bottom", fontsize=7.9, fontweight="bold" if v == min(b1_ms) else "normal")
 
     bars2 = ax2.bar(x, b8_ms, width=0.50, color=colors, alpha=0.92)
     ax2.set_xticks(x, labels, fontsize=8.3)
     ax2.set_ylabel("Batch Latency (ms)")
     ax2.set_ylim(0, 62.0)
     ax2.set_title("(b) Batched (B = 8, V = 151,936)", pad=8)
-    for bar, v, tag in zip(bars2, b8_ms, ["1.00×", "8.59×", "19.14× faster"]):
+    for bar, v, tag in zip(bars2, b8_ms, b8_tags):
         ax2.text(bar.get_x() + bar.get_width() / 2, v + 1.6, f"{v:.2f} ms\n({tag})",
-                 ha="center", va="bottom", fontsize=7.9, fontweight="bold" if v == 2.54 else "normal")
+                 ha="center", va="bottom", fontsize=7.9, fontweight="bold" if v == min(b8_ms) else "normal")
 
     fig.subplots_adjust(wspace=0.28)
     out = os.path.join(FIG_DIR, "fig2_l4_cuda_latency.pdf")
@@ -144,8 +148,10 @@ def main() -> None:
     setup_style()
     with open(VERIF_PATH, encoding="utf-8") as f:
         verif = json.load(f)
+    with open(L4_BENCH_PATH, encoding="utf-8") as f:
+        l4 = json.load(f)
     f1 = make_fig1(verif)
-    f2 = make_fig2()
+    f2 = make_fig2(l4)
     print(f"Generated: {f1}\nGenerated: {f2}")
 
 
