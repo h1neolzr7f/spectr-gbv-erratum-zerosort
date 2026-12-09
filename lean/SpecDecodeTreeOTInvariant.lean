@@ -7,7 +7,7 @@ Primary sources:
   - `arXiv:2505.12398` (*Traversal Verification for Speculative Tree Decoding*, May 2025)
   - `arXiv:2604.25925` (*SpecTr-GBV*, Apr 2026 — formally refuted via exact counterexample!)
 
-Machine-checked invariants (12 theorems):
+Machine-checked invariants (14 theorems):
   1. `min_add_pos_sub`: `min a b + max 0 (a - b) = a`.
   2. `greedy_ot_tail_prob_ge`: for `0 < t ≤ 1` and `0 ≤ q`, `q ≤ q / t`.
   3. `greedy_ot_exact_marginal_in_top`: for `y ∈ T`, residual mass restores exact target `p(y)`.

@@ -109,38 +109,36 @@ def make_fig1(verif: dict) -> str:
 def make_fig2(gpu: dict) -> str:
     b1c = gpu["B1"]["complete_verifier_equal_work"]
     b8c = gpu["B8"]["complete_verifier_equal_work"]
-    b1v = gpu["B1"]["verify_only_zerosync_equal_positions"]["zerosync_verify_only"]["median_ms"]
-    b8v = gpu["B8"]["verify_only_zerosync_equal_positions"]["zerosync_verify_only"]["median_ms"]
 
-    labels = ["Sort-GBV\n(L=4)", "Lazy GOT\n(L=4)", "ZeroSync\n(Full L=4)", "ZeroSync\n(Verify)"]
+    labels = ["Sort-GBV\n(Full L=4)", "Lazy GOT\n(Full L=4)", "ZeroSync GOT\n(Full L=4)"]
     b1_ms = [b1c["sort_gbv_block"]["median_ms"], b1c["lazy_zerosort_block"]["median_ms"],
-             b1c["zerosync_got_block"]["median_ms"], b1v]
+             b1c["zerosync_got_block"]["median_ms"]]
     b8_ms = [b8c["sort_gbv_block"]["median_ms"], b8c["lazy_zerosort_block"]["median_ms"],
-             b8c["zerosync_got_block"]["median_ms"], b8v]
-    colors = ["#7F8C8D", "#2E86C1", "#1B8A5A", "#117A65"]
+             b8c["zerosync_got_block"]["median_ms"]]
+    colors = ["#7F8C8D", "#2E86C1", "#1B8A5A"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 2.68), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.65), dpi=300)
     x = np.arange(len(labels))
 
-    bars1 = ax1.bar(x, b1_ms, width=0.54, color=colors, alpha=0.92)
-    ax1.set_xticks(x, labels, fontsize=7.5)
+    bars1 = ax1.bar(x, b1_ms, width=0.50, color=colors, alpha=0.92)
+    ax1.set_xticks(x, labels, fontsize=7.8)
     ax1.set_ylabel("Median Latency (ms / L=4 block)")
     ax1.set_ylim(0, max(b1_ms) * 1.32)
     ax1.set_title(f"(a) Equal-Work B=1, L=4 ({gpu['gpu_name']})", pad=8)
     for bar, v in zip(bars1, b1_ms):
         tag = f"{b1_ms[0]/v:.2f}×"
         ax1.text(bar.get_x() + bar.get_width() / 2, v + 0.08, f"{v:.2f} ms\n({tag})",
-                 ha="center", va="bottom", fontsize=7.4, fontweight="bold" if v == min(b1_ms) else "normal")
+                 ha="center", va="bottom", fontsize=7.6, fontweight="bold" if v == min(b1_ms) else "normal")
 
-    bars2 = ax2.bar(x, b8_ms, width=0.54, color=colors, alpha=0.92)
-    ax2.set_xticks(x, labels, fontsize=7.5)
+    bars2 = ax2.bar(x, b8_ms, width=0.50, color=colors, alpha=0.92)
+    ax2.set_xticks(x, labels, fontsize=7.8)
     ax2.set_ylabel("Median Batch Latency (ms / B=8, L=4)")
     ax2.set_ylim(0, max(b8_ms) * 1.25)
-    ax2.set_title(f"(b) Equal-Work B=8, L=4 (V=151,936)", pad=8)
+    ax2.set_title("(b) Equal-Work B=8, L=4 (V=151,936)", pad=8)
     for bar, v in zip(bars2, b8_ms):
         tag = f"{b8_ms[0]/v:.2f}×"
         ax2.text(bar.get_x() + bar.get_width() / 2, v + 0.40, f"{v:.2f} ms\n({tag})",
-                 ha="center", va="bottom", fontsize=7.4, fontweight="bold" if v == min(b8_ms) else "normal")
+                 ha="center", va="bottom", fontsize=7.6, fontweight="bold" if v == min(b8_ms) else "normal")
 
     fig.subplots_adjust(wspace=0.28)
     out = os.path.join(FIG_DIR, "fig2_l4_cuda_latency.pdf")

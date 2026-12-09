@@ -3,13 +3,13 @@
 [![CI](https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/actions/workflows/verify.yml/badge.svg)](https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/actions/workflows/verify.yml)
 [![HF Space](https://img.shields.io/badge/HuggingFace-Interactive%20Lab-yellow.svg)](https://huggingface.co/spaces/master-is-six/verified-ai-systems-lab)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24997019.svg)](https://doi.org/10.5281/zenodo.24997019)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24999008.svg)](https://doi.org/10.5281/zenodo.24999008)
 
-Companion formally verified artifact (`v1.0.2`) refuting Theorem 4.2 of *SpecTr-GBV* (`arXiv:2604.25925v1`, restricted strictly to the printed Algorithm 1 / Eqs. (3)–(4) and stated assumptions) via an executable finite-state probabilistic interpreter in pure Lean 4.36.0 core, together with zero-sort lossless multi-draft verifiers and equal-work CUDA benchmarks.
+Companion formally verified artifact (`v1.0.3`) refuting Theorem 4.2 of *SpecTr-GBV* (`arXiv:2604.25925v1`, restricted strictly to the printed Algorithm 1 / Eqs. (3)–(4) and stated assumptions) via an executable finite-state probabilistic interpreter in pure Lean 4.36.0 core, together with zero-sort lossless multi-draft verifiers and equal-work CUDA benchmarks.
 
 > **Review Status**: Neither a Zenodo DOI, green CI, nor machine-checked rational lemmas constitute independent peer review. Typed claim-to-evidence anchors live in `reports/claims_manifest.json`.
 
-## Key Machine-Checked & Empirical Findings (`v1.0.2`)
+## Key Machine-Checked & Empirical Findings (`v1.0.3`)
 
 1. **Executable-Interpreter Formal Refutation (`lean/SpecDecodeTreeOTInvariant.lean`, 14 Theorems, 494 Lines)**:
    - Encodes an executable finite-state probabilistic interpreter (`evalSpecTrGBVLoop` + `spectrGBVMarginalK2`) of `arXiv:2604.25925v1` Algorithm 1 (with `H`, early `break`, Eqs. (3)–(4), and ordered i.i.d. draws).
@@ -18,7 +18,7 @@ Companion formally verified artifact (`v1.0.2`) refuting Theorem 4.2 of *SpecTr-
    - On a 20×20 rational grid (`380` distinct pairs), **`380/380` (100%)** are distorted (up to `TV = 11/100`). On `V = 1,000` Zipfian vocabulary (`N = 100,000`), distortion grows monotonically with `K ∈ {2, 4, 8}` (`TV = 0.1343 → 0.2195`, `Chi2(19) = 7,961.84 → 22,241.45`), while Repaired Greedy-OT stays at the Oracle AR floor (`Chi2(19) ≤ 24.82`).
 2. **Constructive Zero-Sort Replacements (11 Lean Rational Theorems) & Equal-Work CUDA Benchmark**:
    - Repaired Greedy-OT (`arXiv:2502.18779v2` + support-collapse repair) and Repaired Traversal-WOR telescoping (`arXiv:2505.12398`), zero Mathlib, zero `sorry`, standard axioms only (`Rat` exactness; float32/BF16 numerical edges audited separately across 10 seeds × 50k CUDA draws).
-   - **Equal-Work `[B, L=4, V=151,936]` NVIDIA Tesla T4 CUDA Benchmark (`data/gpu_equal_work_v2.json`, 30 iters)**: ZeroSync Greedy-OT achieves **`1.73×` (`B=1`)** and **`1.84×` (`B=8`)** complete draft+verify speedup over batched Sort-GBV (**`3.17×` verify-only**; `3.50×–6.02×` faster than serial Lazy at `B=8`). CUDA `torch.profiler` verifies `0` explicit Python `.item()`/`.any()` syncs and transparently reveals `1` internal ATen `multinomial` CUDA sync.
+   - **Equal-Work `[B, L=4, V=151,936]` NVIDIA Tesla T4 CUDA Benchmark (`data/gpu_equal_work_v2.json`, 30 iters)**: ZeroSync Greedy-OT achieves **`1.73×` (`B=1`)** and **`1.84×` (`B=8`)** complete draft+verify speedup over batched Sort-GBV (and **`3.50×`** faster than serial Lazy at `B=8`). CUDA `torch.profiler` verifies `0` explicit Python `.item()`/`.any()` syncs and transparently reveals `1` internal ATen `multinomial` CUDA sync.
 
 ## Quickstart: Drop-In Single-File PyTorch Verifier
 

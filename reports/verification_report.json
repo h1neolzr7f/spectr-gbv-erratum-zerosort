@@ -1,7 +1,7 @@
 {
-  "timestamp_utc": "2026-12-09T06:09:49.328198+00:00",
+  "timestamp_utc": "2026-12-09T07:23:17.842136+00:00",
   "all_checks_passed": true,
-  "elapsed_total_sec": 4.606,
+  "elapsed_total_sec": 3.831,
   "spectr_gbv_refutation": {
     "witness_p": [
       "1/2",
@@ -75,8 +75,8 @@
     "lean_version": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
     "lean_exit_code": 0,
     "lean_stderr": "",
-    "lean_elapsed_sec": 1.785,
-    "proof_sha256": "2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443",
+    "lean_elapsed_sec": 1.415,
+    "proof_sha256": "77133127a97521e3f87e5768c98d7936e31c3fab6e639eb4dcd4dbeb84249ae2",
     "axioms_used": [
       "Classical.choice",
       "Quot.sound",

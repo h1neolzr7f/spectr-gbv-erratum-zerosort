@@ -215,6 +215,8 @@ def greedy_ot_verify_lazy(
             raise ValueError("top_mask and p_tail must match p_draft shape")
         if collapsed.ndim != 0:
             raise ValueError(f"collapsed must be 0D bool scalar for lazy verifier, got shape {tuple(collapsed.shape)}")
+        if int(draft_ids.min().item()) < 0 or int(draft_ids.max().item()) >= p_draft.shape[-1]:
+            raise ValueError(f"draft_ids out of range [0, {p_draft.shape[-1]})")
 
     p, q = align_vocab_probs(p_draft.float(), q_target.float(), allow_right_zero_pad=allow_right_zero_pad)
     v = q.shape[-1]
@@ -288,6 +290,8 @@ def greedy_ot_verify_zerosync(
             raise ValueError(f"draft_ids shape {tuple(draft_ids.shape)} incompatible with p_draft {tuple(p_draft.shape)}")
         if collapsed.shape != p_draft.shape[:-1]:
             raise ValueError(f"collapsed shape {tuple(collapsed.shape)} incompatible with p_draft {tuple(p_draft.shape)}")
+        if int(draft_ids.min().item()) < 0 or int(draft_ids.max().item()) >= p_draft.shape[-1]:
+            raise ValueError(f"draft_ids out of range [0, {p_draft.shape[-1]})")
 
     p, q = align_vocab_probs(p_draft.float(), q_target.float(), allow_right_zero_pad=allow_right_zero_pad)
     lead = q.shape[:-1]
@@ -378,6 +382,7 @@ if __name__ == "__main__":
         lambda: greedy_ot_draft_root(torch.tensor([float("nan"), 1.0]), k=2),
         lambda: greedy_ot_draft_root(torch.tensor([-0.1, 1.1]), k=2),
         lambda: greedy_ot_verify_lazy(p[0], q[0], draft_ids[0], top_mask[0], p_tail[0], collapsed[0]),
+        lambda: greedy_ot_verify_zerosync(p, q, draft_ids.clamp(min=0) + V, top_mask, p_tail, collapsed),
     ):
         try:
             bad_fn()
@@ -392,8 +397,15 @@ if __name__ == "__main__":
         ("V12->V16", torch.softmax(torch.randn(12), -1), torch.softmax(torch.randn(16), -1), 4, True),
         ("V16->V12", torch.softmax(torch.randn(16), -1), torch.softmax(torch.randn(12), -1), 4, True),
         ("support_collapse", torch.tensor([0.6, 0.4, 0.0, 0.0, 0.0, 0.0]), torch.tensor([0.1, 0.2, 0.3, 0.2, 0.1, 0.1]), 3, False),
-        ("tiny_residual", torch.tensor([0.999999, 1e-6, 0.0, 0.0]), torch.tensor([0.999998, 1e-6, 1e-6, 0.0]), 2, False),
+        # Non-collapsed p where top_mask=[T,F,F,F], p_tail=[0,1,0,0], q=[0,1,0,0] -> res_sum == 0.0 <= 1e-12
+        ("zero_residual_guard", torch.tensor([0.6, 0.4, 0.0, 0.0]), torch.tensor([0.0, 1.0, 0.0, 0.0]), 2, False),
     ]
+    # Explicitly assert zero_residual_guard exercises res_sum <= 1e-12 without support collapse
+    _, _m0, _pt0, _c0 = greedy_ot_draft_root(torch.tensor([[0.6, 0.4, 0.0, 0.0]]), k=2)
+    _q0 = torch.tensor([[0.0, 1.0, 0.0, 0.0]])
+    _res0 = torch.where(_m0, _q0, torch.clamp(_q0 - _pt0, min=0.0))
+    if bool(_c0.item()) or float(_res0.sum().item()) > 1e-12:
+        raise RuntimeError(f"zero_residual_guard failed to exercise res_sum <= 1e-12: col={_c0}, res={_res0.sum()}")
     tvs = {}
     for cname, pc, qc, kc, allow_pad in cases:
         v_max = max(pc.shape[-1], qc.shape[-1])

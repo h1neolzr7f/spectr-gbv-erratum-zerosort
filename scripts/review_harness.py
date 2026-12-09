@@ -72,6 +72,16 @@ def audit_claim_evidence() -> list[dict]:
     checks.append({"check": "Compiled PDF exists", "pass": os.path.isfile(os.path.splitext(TEX_PATH)[0] + ".pdf")})
     checks.append({"check": "LaTeX zero severe Overfull hbox (>10pt)", "pass": len(severe_overfull) == 0, "hits": severe_overfull})
     checks.append({"check": "LaTeX zero Undefined refs/citations", "pass": len(undef_refs) == 0, "hits": undef_refs})
+    gpu = json.load(open(os.path.join(REPO_ROOT, "data/gpu_equal_work_v2.json"), encoding="utf-8"))
+    for label, val in [
+        ("B1 sort_q", f"{gpu['B1']['primitive_microbench']['sort_q_ms']['median_ms']:.2f}"),
+        ("B1 topk_p", f"{gpu['B1']['primitive_microbench']['topk_p_ms']['median_ms']:.2f}"),
+        ("B8 sort_q", f"{gpu['B8']['primitive_microbench']['sort_q_ms']['median_ms']:.2f}"),
+        ("B8 topk_p", f"{gpu['B8']['primitive_microbench']['topk_p_ms']['median_ms']:.2f}"),
+        ("B1 zerosync", f"{gpu['B1']['complete_verifier_equal_work']['zerosync_got_block']['median_ms']:.2f}"),
+        ("B8 zerosync", f"{gpu['B8']['complete_verifier_equal_work']['zerosync_got_block']['median_ms']:.2f}"),
+    ]:
+        checks.append({"check": f"Table3 matches raw JSON ({label}={val})", "pass": (val in tex)})
     return checks
 
 
@@ -102,7 +112,7 @@ def audit_zenodo_readiness() -> dict:
                 junk.append(fp)
             if fn.endswith((".py", ".sh", ".tex", ".md", ".toml", ".yml", ".yaml", ".json")) and fn != "verification_report.json":
                 txt = open(fp, encoding="utf-8", errors="replace").read()
-                if ("/home/" + "ding/") in txt or ("/Users" + "/") in txt:
+                if re.search(r"/(?:home|Users)/[a-zA-Z0-9._-]+/", txt):
                     abs_paths.append(os.path.relpath(fp, REPO_ROOT))
                 if re.search(r"ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}", txt):
                     secrets_hits.append(os.path.relpath(fp, REPO_ROOT))

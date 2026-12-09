@@ -1,7 +1,7 @@
 {
   "schema": "typed_claims_manifest_v1",
   "repo": "spectr-gbv-erratum-zerosort",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "note": "Every claim is explicitly typed; Zenodo DOI, green CI, and formal arithmetic lemmas are NOT peer review.",
   "claims": [
     {
@@ -9,7 +9,7 @@
       "type": "abstract_model_theorem",
       "statement": "Executable finite-state probabilistic interpreter of SpecTr-GBV Alg. 1 (arXiv:2604.25925v1, V=2, K=2, L=1, p=[1/2,1/2], q=[9/10,1/10]) emits token 0 with probability 151/162 != 9/10 (TV=13/405 with H) and 1829/2025 != 9/10 (TV=13/4050 without H); at p=q, Eq.(4) 0/0 residual is reached with probability 2/9 (with H) and 1/9 (without H).",
       "evidence_path": "lean/SpecDecodeTreeOTInvariant.lean",
-      "raw_output_sha256": "2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443",
+      "raw_output_sha256": "77133127a97521e3f87e5768c98d7936e31c3fab6e639eb4dcd4dbeb84249ae2",
       "command": "lean lean/SpecDecodeTreeOTInvariant.lean && python3 scripts/independent_verify.py",
       "scope_limit": "Applies strictly to printed arXiv:2604.25925v1 Algorithm 1 / Eqs. (3)-(4) under standard i.i.d. ordered verification; pending original author clarification."
     },
@@ -18,14 +18,14 @@
       "type": "abstract_model_theorem",
       "statement": "11 constructive Lean 4.36.0 theorems prove exact rational marginal preservation for Repaired Greedy-OT, support-collapse repair, Traversal-WOR telescoping, and FR-Spec shortlist recovery.",
       "evidence_path": "lean/SpecDecodeTreeOTInvariant.lean",
-      "raw_output_sha256": "2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443",
+      "raw_output_sha256": "77133127a97521e3f87e5768c98d7936e31c3fab6e639eb4dcd4dbeb84249ae2",
       "command": "lean lean/SpecDecodeTreeOTInvariant.lean",
       "scope_limit": "Exact in rational arithmetic (Rat); PyTorch float32/BF16 execution introduces finite-precision rounding audited separately."
     },
     {
       "id": "C3_equal_work_cuda_verifier_latency",
       "type": "measured_benchmark",
-      "statement": "On NVIDIA Tesla T4 CUDA (V=151,936, K=4, L=4 equal-work [B,L,V] blocks, 30 iters), ZeroSync Greedy-OT achieves 1.73x (B=1) and 1.84x (B=8) draft+verify speedup over batched Sort-GBV (3.17x verify-only, 6.02x vs serial Lazy at B=8); torch.profiler observes 0 explicit Python syncs and 1 internal ATen multinomial CUDA sync.",
+      "statement": "On NVIDIA Tesla T4 CUDA (V=151,936, K=4, L=4 equal-work [B,L,V] complete draft+verify blocks, 30 iters), ZeroSync Greedy-OT achieves 1.73x (B=1) and 1.84x (B=8) speedup over batched Sort-GBV (3.50x vs serial Lazy at B=8); primitive torch.sort vs torch.topk medians are 0.84->0.25 ms (3.34x) at B=1 and 6.06->1.07 ms (5.65x) at B=8; torch.profiler observes 0 explicit Python syncs and 1 internal ATen multinomial CUDA sync.",
       "evidence_path": "data/gpu_equal_work_v2.json",
       "raw_output_sha256": "7b38e9c7498eedcfd3b190d41191fb2b325df9fad518235f49d5171440c9ba25",
       "command": "python3 scripts/bench_zerosort_verifier.py --vocab 151936 --k 4 --l 4 --warmup 10 --iters 30 --out data/gpu_equal_work_v2.json",
@@ -34,11 +34,12 @@
     {
       "id": "C4_tokenizer_contract_and_numerical_edges",
       "type": "code_test",
-      "statement": "python/zerosort_verifier.py enforces shared-prefix tokenizer contracts (rejecting permuted vocabs), eliminates `if flat_col.any()` host syncs, validates domain invariants, and stays within Monte Carlo TV bounds across 10 seeds x 50k draws on 6 edge regimes.",
+      "statement": "python/zerosort_verifier.py enforces shared-prefix tokenizer contracts (rejecting permuted vocabs), validates draft_ids bounds, eliminates `if flat_col.any()` host syncs, directly exercises the res_sum <= 1e-12 residual guard without support collapse, and stays within Monte Carlo TV bounds across edge regimes.",
       "evidence_path": "python/zerosort_verifier.py",
-      "raw_output_sha256": "7b38e9c7498eedcfd3b190d41191fb2b325df9fad518235f49d5171440c9ba25",
+      "raw_output_sha256": "8dbbd99f201e175e772598dbf8f45871d5d3da50b03d50a9d91087713e8e0588",
       "command": "python3 python/zerosort_verifier.py",
       "scope_limit": "CPU CI tests logic/TV only and does not prove CUDA latency or CUDA synchronization."
     }
-  ]
+  ],
+  "zenodo_doi": "10.5281/zenodo.24999008"
 }

@@ -2,7 +2,7 @@
   "all_passed": true,
   "claim_evidence": [
     {
-      "check": "Claim-Evidence: Proof SHA-256 (2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443)",
+      "check": "Claim-Evidence: Proof SHA-256 (77133127a97521e3f87e5768c98d7936e31c3fab6e639eb4dcd4dbeb84249ae2)",
       "pass": true
     },
     {
@@ -76,6 +76,30 @@
       "check": "LaTeX zero Undefined refs/citations",
       "pass": true,
       "hits": []
+    },
+    {
+      "check": "Table3 matches raw JSON (B1 sort_q=0.84)",
+      "pass": true
+    },
+    {
+      "check": "Table3 matches raw JSON (B1 topk_p=0.25)",
+      "pass": true
+    },
+    {
+      "check": "Table3 matches raw JSON (B8 sort_q=6.06)",
+      "pass": true
+    },
+    {
+      "check": "Table3 matches raw JSON (B8 topk_p=1.07)",
+      "pass": true
+    },
+    {
+      "check": "Table3 matches raw JSON (B1 zerosync=1.53)",
+      "pass": true
+    },
+    {
+      "check": "Table3 matches raw JSON (B8 zerosync=4.68)",
+      "pass": true
     }
   ],
   "zenodo_readiness": {
@@ -119,7 +143,7 @@
           "Zero secrets/tokens detected": true
         },
         "secret_hits": [],
-        "total_bytes": 521459
+        "total_bytes": 521532
       }
     }
   }

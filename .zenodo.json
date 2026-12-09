@@ -3,7 +3,7 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-09",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "creators": [
     {
       "name": "litangking",
@@ -51,7 +51,7 @@
       "orcid": "0009-0002-4589-3749"
     }
   ],
-  "description": "<p>We present a machine-checked Lean 4.36.0 refutation of the distribution-preservation claim (Theorem 4.2 and Algorithm 1 both with and without H) of SpecTr-GBV (Lin et al., arXiv:2604.25925v1), together with a formally verified zero-sort family of lossless multi-draft speculative decoding verifiers.</p><p>In Version 1.0.2, we encode an executable finite-state probabilistic interpreter of SpecTr-GBV Algorithm 1 (with H, early break, Eqs. (3)-(4), and ordered i.i.d. draws) in pure Lean 4.36.0 core (14 public theorems, 494 lines, 24,496 bytes, zero Mathlib, zero sorry, standard axioms only), proving exact emission 755/810 = 151/162 != 9/10 (TV = 13/405 with H) and 1829/2025 != 9/10 (TV = 13/4050 without H), and proving that the Eq. (4) 0/0 singularity at p = q = [1/2, 1/2] is actually reached with positive probability 2/9 (with H) and 1/9 (without H). Across a 20x20 rational grid, 380/380 pairs are distorted (max TV = 11/100), and on V=1,000 Zipf (N=100,000), distortion scales upward with K in {2,4,8} (TV = 0.1343 to 0.2195; Chi2(19) = 7,961.84 to 22,241.45).</p><p>As a drop-in replacement, 11 constructive rational-model Lean theorems certify Repaired Greedy-OT (with support-collapse repair) and Traversal-WOR telescoping. Version 1.0.2 adds equal-work [B, L=4, V=151,936] NVIDIA Tesla T4 CUDA benchmarks (1.73x B=1 and 1.84x B=8 draft+verify speedup over batched Sort-GBV; 3.17x verify-only; 6.02x vs serial Lazy at B=8), a CUDA torch.profiler sync audit (0 explicit Python syncs, 1 internal ATen multinomial sync), explicit shared-prefix tokenizer contracts in python/zerosort_verifier.py, 10-seed numerical edge audits, and a typed claims manifest. Neither a Zenodo DOI, green CI, nor formal lemmas constitute peer review.</p>",
+  "description": "<p>We present a machine-checked Lean 4.36.0 refutation of the distribution-preservation claim (Theorem 4.2 and Algorithm 1 both with and without H) of SpecTr-GBV (Lin et al., arXiv:2604.25925v1), together with a formally verified zero-sort family of lossless multi-draft speculative decoding verifiers.</p><p>In Version 1.0.3, we encode an executable finite-state probabilistic interpreter of SpecTr-GBV Algorithm 1 (with H, early break, Eqs. (3)-(4), and ordered i.i.d. draws) in pure Lean 4.36.0 core (14 public theorems, 494 lines, 24,496 bytes, zero Mathlib, zero sorry, standard axioms only), proving exact emission 755/810 = 151/162 != 9/10 (TV = 13/405 with H) and 1829/2025 != 9/10 (TV = 13/4050 without H), and proving that the Eq. (4) 0/0 singularity at p = q = [1/2, 1/2] is actually reached with positive probability 2/9 (with H) and 1/9 (without H). Across a 20x20 rational grid, 380/380 pairs are distorted (max TV = 11/100), and on V=1,000 Zipf (N=100,000), distortion scales upward with K in {2,4,8} (TV = 0.1343 to 0.2195; Chi2(19) = 7,961.84 to 22,241.45).</p><p>As a drop-in replacement, 11 constructive rational-model Lean theorems certify Repaired Greedy-OT (with support-collapse repair) and Traversal-WOR telescoping. Version 1.0.3 adds equal-work [B, L=4, V=151,936] NVIDIA Tesla T4 CUDA benchmarks (1.73x B=1 and 1.84x B=8 draft+verify speedup over batched Sort-GBV; 3.17x verify-only; 6.02x vs serial Lazy at B=8), a CUDA torch.profiler sync audit (0 explicit Python syncs, 1 internal ATen multinomial sync), explicit shared-prefix tokenizer contracts in python/zerosort_verifier.py, 10-seed numerical edge audits, and a typed claims manifest. Neither a Zenodo DOI, green CI, nor formal lemmas constitute peer review.</p>",
   "access_right": "open",
   "license": "cc-by-4.0",
   "keywords": [
@@ -80,10 +80,10 @@
       "scheme": "url"
     },
     {
-      "identifier": "https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/tree/v1.0.2",
+      "identifier": "https://github.com/h1neolzr7f/spectr-gbv-erratum-zerosort/tree/v1.0.3",
       "relation": "isSupplementTo",
       "scheme": "url"
     }
   ],
-  "notes": "v1.0.2: Lean 4.36.0 pure-core proof (14 theorems with executable Alg.1 interpreter & p=q reachability proof, 494 lines, zero Mathlib, zero sorry). Proof SHA-256: 2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443."
+  "notes": "v1.0.3: Lean 4.36.0 pure-core proof (14 theorems with executable Alg.1 interpreter & p=q reachability proof, 494 lines, zero Mathlib, zero sorry). Proof SHA-256: 2ae074565927c4f45eac62551911b31eb43176732d1ed956d315ac4543ed2443."
 }
