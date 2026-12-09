@@ -36,8 +36,8 @@ authors:
     affiliation: "理塘学术俱乐部"
     orcid: "https://orcid.org/0009-0002-4589-3749"
 date-released: "2026-12-09"
-version: "1.0.0"
-doi: "10.5281/zenodo.24993226"
+version: "1.0.1"
+doi: "10.5281/zenodo.24994595"
 license: "CC-BY-4.0"
 keywords:
   - speculative decoding
