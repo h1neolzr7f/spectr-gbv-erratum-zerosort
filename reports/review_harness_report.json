@@ -79,7 +79,7 @@
     }
   ],
   "zenodo_readiness": {
-    "score": 95.0,
+    "score": 100.0,
     "badge": "READY",
     "dimensions": {
       "metadata_40pct": {
@@ -93,12 +93,12 @@
         }
       },
       "structure_25pct": {
-        "score": 80.0,
+        "score": 100.0,
         "checks": {
           "README entry point clear": true,
           "Ordered scripts/ present": true,
           "Separated lean/ & paper/ & reports/": true,
-          "No junk files": false,
+          "No junk files": true,
           ".gitignore present": true
         }
       },
@@ -119,7 +119,7 @@
           "Zero secrets/tokens detected": true
         },
         "secret_hits": [],
-        "total_bytes": 479958
+        "total_bytes": 435652
       }
     }
   }
